@@ -15,7 +15,7 @@ export function AssetInbox(){const [kind,setKind]=useState(''),[unread,setUnread
  async function act(id:string,action:string){setSaving(id);setError('');try{await assetRequest('/api/assets/inbox',undefined,{id,action});window.dispatchEvent(new Event('asset-inbox-changed'));setRows(old=>unread?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,read_at:new Date().toISOString(),acknowledged_at:action==='acknowledge'?new Date().toISOString():r.acknowledged_at}:r));if(unread){setOffset(0);setVersion(v=>v+1);}}catch(e){setError(e instanceof Error?e.message:'Unable to update item');}finally{setSaving(null);}}
  return <section className="asset-workspace asset-inbox-workspace">
   <header className="asset-inbox-hero">
-   <div><p className="asset-eyebrow">AssetCare+ · Fleet Intelligence</p><h1>Asset Inbox</h1><p>One place for fleet movements, reported faults and tracking exceptions.</p></div>
+   <div><p className="asset-eyebrow">AssetCare+ · Fleet Intelligence</p><h1>Asset Alerts</h1><p>One place for fleet movements, reported faults and tracking exceptions.</p></div>
    <Link className="asset-button" href="/assets">Search Assets</Link>
   </header>
   <div className="asset-inbox-toolbar">

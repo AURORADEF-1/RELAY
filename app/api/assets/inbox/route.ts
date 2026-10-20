@@ -8,7 +8,7 @@ export async function GET(request:NextRequest){try{
  if(kind&&!kinds.includes(kind)||!Number.isInteger(offset)||offset<0||offset>10000||!Number.isFinite(Date.parse(before)))throw new JcbError('Invalid inbox filter.',400);
  if(request.nextUrl.searchParams.get('summary')==='true'){const count=await auth.supabase.rpc('asset_inbox_unread_count');if(count.error)throw new JcbError('Inbox count unavailable.',503);return jcbJson({unread:Number(count.data)});}
  const r=await auth.supabase.rpc('asset_inbox_page',{p_kind:kind||null,p_unread:request.nextUrl.searchParams.get('unread')==='true',p_before:before,p_offset:offset});
- if(r.error)throw new JcbError('Asset Inbox is not ready. Please retry after setup completes.',503);
+ if(r.error)throw new JcbError('Asset Alerts is not ready. Please retry after setup completes.',503);
  const rows=r.data.slice(0,50),ids=[...new Set(rows.map((r:{machine_id:string})=>r.machine_id).filter(Boolean))];
  const machines=ids.length?await auth.supabase.from('machines').select('id,machine_number,make,model').in('id',ids):{data:[],error:null};
  if(machines.error)throw new JcbError('Machine identities unavailable.',503);
