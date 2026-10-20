@@ -13,6 +13,7 @@ export function AssetInbox(){const [kind,setKind]=useState(''),[unread,setUnread
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[kind,unread,version,offset]);
  async function act(id:string,action:string){setSaving(id);setError('');try{await assetRequest('/api/assets/inbox',undefined,{id,action});window.dispatchEvent(new Event('asset-inbox-changed'));setRows(old=>unread?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,read_at:new Date().toISOString(),acknowledged_at:action==='acknowledge'?new Date().toISOString():r.acknowledged_at}:r));if(unread){setOffset(0);setVersion(v=>v+1);}}catch(e){setError(e instanceof Error?e.message:'Unable to update item');}finally{setSaving(null);}}
+ async function acknowledgeAll(){if(!window.confirm(`Acknowledge all ${unreadTotal??''} current asset alerts?`))return;setSaving('all');setError('');try{await assetRequest('/api/assets/inbox',undefined,{action:'acknowledge_all'});setUnreadTotal(0);if(unread)setRows([]);window.dispatchEvent(new Event('asset-inbox-changed'));setOffset(0);setVersion(v=>v+1);}catch(e){setError(e instanceof Error?e.message:'Unable to acknowledge all alerts');}finally{setSaving(null);}}
  return <section className="asset-workspace asset-inbox-workspace">
   <header className="asset-inbox-hero">
    <div><p className="asset-eyebrow">AssetCare+ · Fleet Intelligence</p><h1>Asset Alerts</h1><p>One place for fleet movements, reported faults and tracking exceptions.</p></div>
@@ -24,6 +25,7 @@ export function AssetInbox(){const [kind,setKind]=useState(''),[unread,setUnread
     <label><span>Update Type</span><select value={kind} onChange={e=>{setKind(e.target.value);setOffset(0);}}><option value="">All updates</option><option value="sign_watch">Sign Watch</option><option value="movement">Movements</option><option value="yard_arrival">Returned to Yard</option><option value="yard_departure">Yard departures</option><option value="fault">Fault codes</option><option value="not_checked_in">Not checked in</option><option value="data_unavailable">Data unavailable</option></select></label>
     <label className="asset-inbox-check"><input type="checkbox" checked={unread} onChange={e=>{setUnread(e.target.checked);setOffset(0);}}/><span>Unread Only</span></label>
     <button disabled={busy} onClick={()=>{setOffset(0);setVersion(v=>v+1);}}>{busy?'Refreshing…':'Refresh'}</button>
+    <button className="asset-acknowledge-all" disabled={busy||saving==='all'||unreadTotal===0} onClick={()=>void acknowledgeAll()}>{saving==='all'?'Acknowledging…':'Acknowledge All'}</button>
    </div>
   </div>
   {!enabled&&<p role="status" className="asset-inbox-notice">Automatic inbox collection is awaiting activation.</p>}

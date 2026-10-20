@@ -16,6 +16,11 @@ export async function GET(request:NextRequest){try{
  }catch(e){return jcbError(e);}}
 export async function POST(request:NextRequest){try{
  const auth=await authorizeAssets(request,true),body=await request.json().catch(()=>null);
+ if(body?.action==='acknowledge_all'){
+  const acknowledged=await auth.supabase.rpc('asset_inbox_acknowledge_all');
+  if(acknowledged.error)throw new JcbError('Unable to acknowledge all alerts.',503);
+  return jcbJson({ok:true,acknowledged:Number(acknowledged.data)});
+ }
  if(!body||typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id)||!['read','acknowledge'].includes(body.action))throw new JcbError('Invalid inbox action.',400);
  const event=await auth.supabase.from('asset_events').select('id').eq('id',body.id).maybeSingle();if(event.error)throw new JcbError('Inbox unavailable.',503);if(!event.data)throw new JcbError('Event not found.',404);
  const now=new Date().toISOString(),r=await auth.supabase.from('asset_event_receipts').upsert({event_id:body.id,user_id:auth.user.id,read_at:now,...(body.action==='acknowledge'?{acknowledged_at:now}:{})},{onConflict:'event_id,user_id',ignoreDuplicates:body.action==='read'});
