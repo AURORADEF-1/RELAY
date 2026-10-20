@@ -1,16 +1,117 @@
-'use client';
-import {useEffect,useMemo,useState} from 'react';
-import dynamic from 'next/dynamic';
-import {assetRequest} from '@/components/assets/request';
-import type {StaffData,StaffRow} from '@/lib/staff/model';
-import './style.css';
-import {DailyActivity} from './daily';
-import {HistoryExport} from './history-export';
-const Map=dynamic(()=>import('./map'),{ssr:false,loading:()=> <p>Loading map…</p>});
-const label=(r:StaffRow)=>r.status==='in'?'Vehicle in yard':r.status==='out'?'Vehicle outside yard':'Location uncertain';
-const when=(v:string|null|undefined)=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Europe/London'}):'Unavailable';
-export function StaffWorkspace({preview}:{preview?:StaffData}){const [data,setData]=useState<StaffData|null>(preview??null),[error,setError]=useState(''),[view,setView]=useState('list'),[query,setQuery]=useState(''),[department,setDepartment]=useState(''),[status,setStatus]=useState(''),[refresh,setRefresh]=useState(0),[loading,setLoading]=useState(!preview);
- useEffect(()=>{if(preview)return;const controller=new AbortController();async function load(){try{const result=await assetRequest<StaffData>('/api/staff',controller.signal);setData(result);setError('');}catch(e){if(!controller.signal.aborted){setData(null);setError(e instanceof Error?e.message:'Staff data unavailable');}}finally{if(!controller.signal.aborted)setLoading(false);}}void load();const timer=setInterval(()=>void load(),60000);return()=>{controller.abort();clearInterval(timer);};},[refresh,preview]);
- const rows=useMemo(()=>data?.rows.filter(r=>(!department||r.department===department)&&(!status||r.status===status)&&`${r.label} ${r.department}`.toLowerCase().includes(query.toLowerCase()))??[],[data,department,status,query]);
- return <section className="staff-page"><header><div><h1>Staff</h1><p>Yard presence from assigned vehicle locations. Vehicles within 20 metres of the yard boundary count as in yard.</p></div><button disabled={loading||!!preview} onClick={()=>{setLoading(true);setRefresh(v=>v+1);}}>Refresh</button></header>{preview&&<p className="staff-note">PREVIEW · Fictional staff data. No live records are changed.</p>}<p className="staff-note">Admin only. A vehicle in the yard does not confirm its driver is present. This is not a timesheet or a manual staff check-in.</p>{error&&<p role="alert">{error}</p>}{loading&&!data&&<p>Loading staff…</p>}{data&&<><p>Updated {when(data.checkedAt)} · refreshes every minute from saved tracker readings.</p>{data.warning&&<p role="alert">{data.warning}</p>}<div className="staff-counts">{[['in','Vehicles in yard'],['out','Vehicles outside yard'],['unknown','Location uncertain']].map(([key,title])=><article key={key}><strong>{data.rows.filter(r=>r.status===key).length}</strong><span>{title}</span></article>)}</div><div className="staff-filters"><label>Find staff / registration<input value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Department<select value={department} onChange={e=>setDepartment(e.target.value)}><option value="">All departments</option>{[...new Set(data.rows.map(r=>r.department))].sort().map(d=><option key={d}>{d}</option>)}</select></label><label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option><option value="in">Vehicle in yard</option><option value="out">Vehicle outside yard</option><option value="unknown">Location uncertain</option></select></label></div><nav aria-label="Staff views">{['list','map','tiles'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</nav><p>{rows.length} staff vehicles shown. Older readings stay in their last known yard category and are marked “Not checked in”.</p>{!rows.length?<p>No staff vehicles match these filters.</p>:view==='map'?<><Map rows={rows}/><p>{rows.filter(r=>!r.position).length} vehicles have no valid map position. Amber pins have an uncertain yard status; amber outlines mark last-known positions.</p></>:view==='list'?<div className="staff-table"><table><thead><tr><th>Staff / assigned vehicle</th><th>Department</th><th>Yard status</th><th>Last GPS report</th><th>Today’s movements &amp; driving alerts</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><th scope="row">{r.label}</th><td>{r.department}</td><td><span className={`staff-status ${r.status}`}>{label(r)}</span><small>{r.reason}</small></td><td>{when(r.position?.at)}<p>{r.travel.text}</p></td><td><DailyActivity daily={r.daily}/><HistoryExport id={r.id} label={r.label} disabled={!!preview}/></td></tr>)}</tbody></table></div>:<div className="staff-tiles">{rows.map(r=><article key={r.id}><h2>{r.label}</h2><p>{r.department}</p><span className={`staff-status ${r.status}`}>{label(r)}</span><p>{r.reason}</p><p>GPS: {when(r.position?.at)}</p><p>{r.travel.text}</p><DailyActivity daily={r.daily}/><HistoryExport id={r.id} label={r.label} disabled={!!preview}/></article>)}</div>}<p>Daily times use provider yard-entry and exit events, in UK time. “Not returned” means no later return is recorded today; delayed or missing feed records can change this. Vehicle movements are not staff attendance.</p></>}</section>;
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { assetRequest } from "@/components/assets/request";
+import type { StaffData } from "@/lib/staff/model";
+import "./style.css";
+
+const REFRESH_INTERVAL_MS = 60_000;
+
+function when(value: string | null | undefined) {
+  return value
+    ? new Date(value).toLocaleString("en-GB", { timeZone: "Europe/London" })
+    : "Unavailable";
+}
+
+export function StaffWorkspace({ preview }: { preview?: StaffData }) {
+  const [data, setData] = useState<StaffData | null>(preview ?? null);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(!preview);
+
+  useEffect(() => {
+    if (preview) return;
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const result = await assetRequest<StaffData>("/api/staff", controller.signal);
+        if (!controller.signal.aborted) {
+          setData(result);
+          setError("");
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : "Staff locations are unavailable.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void load();
+    const timer = window.setInterval(() => void load(), REFRESH_INTERVAL_MS);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [preview, refresh]);
+
+  const staffInYard = useMemo(
+    () => data?.rows.filter((row) => row.status === "in" && !row.lastKnown && row.position) ?? [],
+    [data],
+  );
+
+  return (
+    <section className="staff-page staff-presence-page">
+      <header>
+        <div>
+          <h1>Staff In The Yard</h1>
+          <p>Assigned staff vehicles currently reporting from within the yard boundary.</p>
+        </div>
+        <button
+          disabled={loading || Boolean(preview)}
+          onClick={() => {
+            setLoading(true);
+            setRefresh((value) => value + 1);
+          }}
+        >
+          {loading ? "Refreshing…" : "Refresh"}
+        </button>
+      </header>
+
+      <p className="staff-note">
+        Vehicle location is an indication only and does not confirm that the named person is present.
+      </p>
+      {preview ? <p className="staff-note">Preview data only.</p> : null}
+      {error ? <p role="alert" className="staff-warning">{error}</p> : null}
+      {data?.warning ? <p role="status" className="staff-warning">{data.warning}</p> : null}
+
+      {data ? (
+        <>
+          <div className="staff-presence-summary">
+            <strong>{staffInYard.length}</strong>
+            <span>{staffInYard.length === 1 ? "staff vehicle" : "staff vehicles"} currently in the yard</span>
+            <small>Updated {when(data.checkedAt)} · automatically refreshes every minute</small>
+          </div>
+
+          {staffInYard.length ? (
+            <ul className="staff-presence-list">
+              {staffInYard.map((row) => {
+                const position = row.position!;
+                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}`;
+                return (
+                  <li key={row.id}>
+                    <div>
+                      <strong>{row.label}</strong>
+                      <span>{row.department}</span>
+                      <small>GPS reported {when(position.at)}</small>
+                    </div>
+                    <a href={mapUrl} target="_blank" rel="noreferrer">
+                      View Position On Map
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="staff-presence-empty">
+              <h2>No Staff Vehicles Currently In The Yard</h2>
+              <p>Only recent, confirmed positions inside the yard boundary appear here.</p>
+            </div>
+          )}
+        </>
+      ) : loading ? <p role="status">Checking current yard positions…</p> : null}
+    </section>
+  );
 }

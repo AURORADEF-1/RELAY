@@ -11,10 +11,12 @@ import {staffRow} from '@/lib/staff/model';
 import {jcbJson,jcbError} from '@/lib/integrations/jcb/server';
 export async function GET(request:NextRequest){try{
  await authorizeAssets(request,true);
- const [fleet,history]=await Promise.all([getAssetCareFleet(),allRows<SavedAsset>(operationsDatabase(),'assetcare_assets','asset_id,position_history','asset_id')]);
- const machines=await groupedFleet(fleet.machines),now=Date.now(),byId=new Map(history.map(h=>[h.asset_id,h.position_history??[]]));
+ const history=await allRows<SavedAsset>(operationsDatabase(),'assetcare_assets','asset_id,machine,position_history','asset_id');
+ let sourceMachines=history.map(row=>row.machine).filter(Boolean),warning:string|null='Live tracking is temporarily unavailable. Showing the latest saved positions.';
+ try{const fleet=await getAssetCareFleet();sourceMachines=fleet.machines;warning=fleet.stale?'Tracking collection needs attention. Showing the latest available positions.':null;}catch{/* Saved tracker positions keep this page useful during a provider outage. */}
+ const machines=await groupedFleet(sourceMachines),now=Date.now(),byId=new Map(history.map(h=>[h.asset_id,h.position_history??[]]));
  const people=machines.filter(m=>m.assetCategory==='People');
  let dailyEvents:StaffEvent[]=[],dailyAvailable=false;
  try{if(process.env.ASSETCARE_OWNER_ID){const r=await operationsDatabase().rpc('staff_daily_events',{p_ids:people.map(m=>m.pin),p_owner:process.env.ASSETCARE_OWNER_ID,p_start:new Date(ukMidnight(londonDate(now))).toISOString()});if(!r.error&&Array.isArray(r.data)&&r.data.length<=10000){dailyEvents=r.data;dailyAvailable=true;}}}catch{/* Keep positions visible when daily history is unavailable. */}
- return jcbJson({rows:machines.filter(m=>m.assetCategory==='People').map(m=>({...staffRow(m,byId.get(m.pin)??[],now),daily:staffDaily(dailyEvents.filter(e=>e.asset_id===m.pin),now,dailyAvailable)})).sort((a,b)=>a.label.localeCompare(b.label)),checkedAt:new Date(now).toISOString(),warning:fleet.stale?'Tracking collection needs attention. Check each vehicle GPS timestamp.':null});
+ return jcbJson({rows:machines.filter(m=>m.assetCategory==='People').map(m=>({...staffRow(m,byId.get(m.pin)??[],now),daily:staffDaily(dailyEvents.filter(e=>e.asset_id===m.pin),now,dailyAvailable)})).sort((a,b)=>a.label.localeCompare(b.label)),checkedAt:new Date(now).toISOString(),warning});
  }catch(e){return jcbError(e);}}
