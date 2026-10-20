@@ -51,6 +51,17 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
     return data?.rows.filter((row) => row.status === "in" && row.position) ?? [];
   }, [data]);
 
+  const costCentreGroups = useMemo(() => {
+    const groups = new Map<string, typeof staffInYard>();
+    for (const row of staffInYard) {
+      const name = row.department.trim() || "Ungrouped";
+      groups.set(name, [...(groups.get(name) ?? []), row]);
+    }
+    return [...groups.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([name, rows]) => [name, rows.sort((left, right) => left.label.localeCompare(right.label))] as const);
+  }, [staffInYard]);
+
   return (
     <section className="staff-page staff-presence-page">
       <header>
@@ -85,24 +96,30 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
           </div>
 
           {staffInYard.length ? (
-            <ul className="staff-presence-list">
-              {staffInYard.map((row) => {
-                const position = row.position!;
-                const mapUrl = `https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}`;
-                return (
-                  <li key={row.id}>
-                    <div>
-                      <strong>{row.label}</strong>
-                      <span>{row.department}</span>
-                      <small>GPS reported {when(row.reportedAt)}</small>
-                    </div>
-                    <a href={mapUrl} target="_blank" rel="noreferrer">
-                      View Position On Map
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="staff-cost-centres">
+              {costCentreGroups.map(([costCentre, rows]) => (
+                <section key={costCentre} className="staff-cost-centre">
+                  <h2>{costCentre} <span>{rows.length}</span></h2>
+                  <ul className="staff-presence-list">
+                    {rows.map((row) => {
+                      const position = row.position!;
+                      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${position.latitude},${position.longitude}`;
+                      return (
+                        <li key={row.id}>
+                          <div>
+                            <strong>{row.label}</strong>
+                            <small>GPS reported {when(row.reportedAt)}</small>
+                          </div>
+                          <a href={mapUrl} target="_blank" rel="noreferrer">
+                            View Position On Map
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
           ) : (
             <div className="staff-presence-empty">
               <h2>No Staff Vehicles Reported In The Yard</h2>
