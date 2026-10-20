@@ -63,5 +63,5 @@ returns bigint language sql security invoker set search_path='' as $$
  ) select count(*) from applied;
 $$;
 
-revoke all on function public.asset_inbox_page(text,boolean,timestamptz,integer),function public.asset_inbox_unread_count(),function public.asset_inbox_acknowledge_all() from public,anon;
-grant execute on function public.asset_inbox_page(text,boolean,timestamptz,integer),function public.asset_inbox_unread_count(),function public.asset_inbox_acknowledge_all() to authenticated;
+revoke all on function public.asset_inbox_page(text,boolean,timestamptz,integer),public.asset_inbox_unread_count(),public.asset_inbox_acknowledge_all() from public,anon;
+grant execute on function public.asset_inbox_page(text,boolean,timestamptz,integer),public.asset_inbox_unread_count(),public.asset_inbox_acknowledge_all() to authenticated;
