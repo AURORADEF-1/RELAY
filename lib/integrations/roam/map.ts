@@ -14,15 +14,13 @@ export function mergeRoamMap(tracked:LinkedJcbMachine[],hires:RoamHire[],now=Dat
   if(used.has(dedupe))continue;used.add(dedupe);
   const candidates=tracked.filter(m=>(id&&m.relay?.id===id)||(key&&fleetKey(m.relay?.machine_number||m.equipmentId)===key));
   const match=candidates.length===1?candidates[0]:null;
-  const metadata={id:h.id,reference:h.hire_reference,site:str(h.site.name)||str(h.site.address),locationType:'site' as 'site'|'delivery',fleet};
+  const delivery=h.delivery.location&&typeof h.delivery.location==='object'?h.delivery.location as Record<string,unknown>:{},site=coords(h.site.latitude,h.site.longitude),position=site??coords(delivery.lat,delivery.lng);
+  const metadata={id:h.id,reference:h.hire_reference,site:str(h.site.name)||str(h.site.address),locationType:(site?'site':'delivery') as 'site'|'delivery',fleet,...(position?{expectedPosition:position}:{})};
   if(match){
    // ROAM hire information enriches the provider record. It must not replace
    // AssetCare+/JCB/Trackunit/Takeuchi telemetry, even when that data is stale.
    result[result.indexOf(match)]={...match,roamHire:metadata};continue;
   }
-  const delivery=h.delivery.location&&typeof h.delivery.location==='object'?h.delivery.location as Record<string,unknown>:{};
-  const site=coords(h.site.latitude,h.site.longitude),position=site??coords(delivery.lat,delivery.lng);
-  metadata.locationType=site?'site':'delivery';
   const relay=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)?{id,machine_number:fleet,make:str(h.machine.make)||null,model:str(h.machine.model)||null,serial_number:str(h.machine.serial)||null}:null;
   const fallback:LinkedJcbMachine={source:'roam',pin:h.id,equipmentId:fleet||h.hire_reference,model:str(h.machine.model)||str(h.machine.type),relay,match:relay?'exact':'unmatched',position:position?{...position,at:null}:null,roamHire:metadata,assetCategory:'Unclassified',roamMake:str(h.machine.make)};
   // ROAM-only assets use recorded hire coordinates, which are never telemetry.
