@@ -496,7 +496,9 @@ export function ConsoleShell({
     .map((category) => ({
       ...category,
       label: isAssetCarePreview && category.id === "fleet" ? "Fleet" : category.label,
-      items: visibleNavigation.filter((item) => item.category === category.id),
+      items: visibleNavigation
+        .filter((item) => item.category === category.id)
+        .sort((left, right) => left.label.localeCompare(right.label, "en-GB", { sensitivity: "base" })),
     }))
     .filter((category) => category.items.length > 0);
 
