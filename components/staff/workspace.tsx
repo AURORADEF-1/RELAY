@@ -95,7 +95,7 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
         <>
           <div className="staff-presence-summary">
             <strong>{search.trim() ? matchingStaff.length : staffInYard.length}</strong>
-            <span>{search.trim() ? "matching staff vehicles" : `${staffInYard.length === 1 ? "staff vehicle" : "staff vehicles"} reported in the yard`}</span>
+            <span>{search.trim() ? "Matching Staff Vehicles" : `${staffInYard.length === 1 ? "Staff Vehicle" : "Staff Vehicles"} Reported In The Yard`}</span>
             <small>Updated {when(data.checkedAt)} · automatically refreshes every minute</small>
           </div>
 
