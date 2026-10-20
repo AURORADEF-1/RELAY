@@ -10,3 +10,6 @@
 .jcb-map .fleet-popup-actions .jcb-popup-button{display:inline-flex!important;align-items:center;justify-content:center;margin:0!important;padding:7px 10px!important;min-height:44px;font-size:12px;line-height:1.2;flex:1 1 auto}
 .jcb-map .leaflet-popup-content:has(.fleet-compact-popup){margin:14px 18px 14px 14px;width:280px!important;max-width:calc(100vw - 90px)}
 .jcb-map .leaflet-popup-close-button{min-width:28px;min-height:28px}
+
+/* Live heading marker: the arrow points in the provider-reported direction of travel. */
+.jcb-map-direction{display:grid;width:30px;height:30px;margin:3px;place-items:center;border:3px solid #fff;border-radius:50%;background:var(--fleet-colour,#147d75);box-shadow:0 1px 7px #0009;transform:rotate(var(--fleet-heading));transform-origin:center}.jcb-map-direction svg{display:block;width:21px;height:21px;overflow:visible;filter:drop-shadow(0 1px 1px #0007)}.jcb-map-direction path{fill:#fff;stroke:#073b50;stroke-width:.7;stroke-linejoin:round}.jcb-map-marker.has-heading{border:0;background:transparent}
