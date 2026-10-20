@@ -23,6 +23,7 @@ export function AssetInbox(){const [assetQuery,setAssetQuery]=useState(''),[flee
    <div className="asset-inbox-count"><strong>{unreadTotal??'—'}</strong><span>{kind?'category unread':'total unread'}</span></div>
   </header>
   <div className="asset-inbox-toolbar">
+   <form className="asset-inbox-search" role="search" onSubmit={e=>{e.preventDefault();setFleetFilter(assetQuery.trim());}}><label className="sr-only" htmlFor="alert-asset-search">Filter alerts by fleet number</label><input id="alert-asset-search" type="search" value={assetQuery} onChange={e=>{setAssetQuery(e.target.value);if(!e.target.value)setFleetFilter('');}} placeholder="Enter fleet number…" maxLength={100}/><button disabled={!assetQuery.trim()}>Search</button></form>
    <div className="asset-filters">
     <label><span>Update Type</span><select value={kind} onChange={e=>{setKind(e.target.value);setOffset(0);}}><option value="">All Updates</option><option value="sign_watch">SignWatch</option><option value="yard_arrival">Returned to Yard</option><option value="yard_departure">Yard Departures</option><option value="fault">Fault Codes</option><option value="not_checked_in">Not Checked In</option><option value="data_unavailable">Data Unavailable</option></select></label>
     <label><span>Sort By</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="category">Update category</option><option value="asset">Asset A–Z</option></select></label>
@@ -31,7 +32,6 @@ export function AssetInbox(){const [assetQuery,setAssetQuery]=useState(''),[flee
     <button className="asset-acknowledge-all" disabled={busy||saving==='all'||unreadTotal===0} onClick={()=>void acknowledgeAll()}>{saving==='all'?'Acknowledging…':'Acknowledge All'}</button>
    </div>
   </div>
-  <form className="asset-inbox-search" role="search" onSubmit={e=>{e.preventDefault();setFleetFilter(assetQuery.trim());}}><label className="sr-only" htmlFor="alert-asset-search">Filter alerts by fleet number</label><input id="alert-asset-search" type="search" value={assetQuery} onChange={e=>{setAssetQuery(e.target.value);if(!e.target.value)setFleetFilter('');}} placeholder="Enter fleet number…" maxLength={100}/><button disabled={!assetQuery.trim()}>Search</button></form>
   {!enabled&&<p role="status" className="asset-inbox-notice">Automatic inbox collection is awaiting activation.</p>}
   {error&&<p role="alert">{error}</p>}
   {(busy||fleetFilter)&&<p role="status" className="asset-inbox-status">{busy?'Loading AssetCare+ fleet updates…':`${displayedRows.length} ${displayedRows.length===1?'alert':'alerts'} shown for ${fleetFilter}`}</p>}
