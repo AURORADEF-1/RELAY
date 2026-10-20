@@ -31,6 +31,6 @@ export async function POST(request:NextRequest){try{
  }
  if(!body||typeof body.id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.id)||!['read','acknowledge'].includes(body.action))throw new JcbError('Invalid inbox action.',400);
  const event=await auth.supabase.from('asset_events').select('id').eq('id',body.id).maybeSingle();if(event.error)throw new JcbError('Inbox unavailable.',503);if(!event.data)throw new JcbError('Event not found.',404);
- const now=new Date().toISOString(),r=await auth.supabase.from('asset_event_receipts').upsert({event_id:body.id,user_id:auth.user.id,read_at:now,...(body.action==='acknowledge'?{acknowledged_at:now}:{})},{onConflict:'event_id,user_id',ignoreDuplicates:body.action==='read'});
+ const now=new Date().toISOString(),r=await auth.supabase.from('asset_event_status').upsert({event_id:body.id,read_at:now,read_by:auth.user.id,...(body.action==='acknowledge'?{acknowledged_at:now,acknowledged_by:auth.user.id}:{})},{onConflict:'event_id',ignoreDuplicates:body.action==='read'});
  if(r.error)throw new JcbError('Unable to update inbox.',503);return jcbJson({ok:true});
  }catch(e){return jcbError(e);}}
