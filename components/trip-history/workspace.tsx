@@ -31,9 +31,9 @@ const tripResponse=async(response:Response)=>{
  return result as Result;
 };
 
-export function TripHistoryWorkspace(){
+export function TripHistoryWorkspace({initialMachine}:{initialMachine?:TripMachine}){
  const [today]=useState(()=>new Date());
- const [from,setFrom]=useState(()=>isoDay(today)),[to,setTo]=useState(()=>isoDay(today)),[query,setQuery]=useState(''),[machine,setMachine]=useState<TripMachine|null>(null),[suggestions,setSuggestions]=useState<TripMachine[]>([]),[machineIndex,setMachineIndex]=useState<TripMachine[]|null>(null),[machineSearch,setMachineSearch]=useState<{query:string;request:number}|null>(null),[searching,setSearching]=useState(false),[data,setData]=useState<Result|null>(null),[selected,setSelected]=useState<string|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[requestTrigger,setRequestTrigger]=useState({id:0,bypass:false});
+ const [from,setFrom]=useState(()=>isoDay(today)),[to,setTo]=useState(()=>isoDay(today)),[query,setQuery]=useState(initialMachine?.name??''),[machine,setMachine]=useState<TripMachine|null>(initialMachine??null),[suggestions,setSuggestions]=useState<TripMachine[]>([]),[machineIndex,setMachineIndex]=useState<TripMachine[]|null>(null),[machineSearch,setMachineSearch]=useState<{query:string;request:number}|null>(null),[searching,setSearching]=useState(false),[data,setData]=useState<Result|null>(null),[selected,setSelected]=useState<string|null>(null),[loading,setLoading]=useState(Boolean(initialMachine)),[error,setError]=useState(''),[requestTrigger,setRequestTrigger]=useState({id:0,bypass:false});
  const quickRange=(days:number)=>{const end=new Date(today),start=new Date(today);if(days===1){start.setDate(start.getDate()-1);end.setDate(end.getDate()-1);}else if(days>1)start.setDate(start.getDate()-(days-1));return {from:isoDay(start),to:isoDay(end)};};
  const activeRange=([0,1,7] as const).find(days=>{const range=quickRange(days);return range.from===from&&range.to===to;})??null;
  const rangeDays=Math.round((Date.parse(`${to}T12:00:00`)-Date.parse(`${from}T12:00:00`))/86400000)+1;
