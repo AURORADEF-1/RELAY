@@ -94,7 +94,7 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
                     <div>
                       <strong>{row.label}</strong>
                       <span>{row.department}</span>
-                      <small>GPS reported {when(position.at)}</small>
+                      <small>GPS reported {when(row.reportedAt)}</small>
                     </div>
                     <a href={mapUrl} target="_blank" rel="noreferrer">
                       View Position On Map
