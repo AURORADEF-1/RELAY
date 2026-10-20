@@ -6,6 +6,7 @@ import type { StaffData } from "@/lib/staff/model";
 import "./style.css";
 
 const REFRESH_INTERVAL_MS = 60_000;
+const CURRENT_POSITION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function when(value: string | null | undefined) {
   return value
@@ -47,17 +48,22 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
     };
   }, [preview, refresh]);
 
-  const staffInYard = useMemo(
-    () => data?.rows.filter((row) => row.status === "in" && !row.lastKnown && row.position) ?? [],
-    [data],
-  );
+  const staffInYard = useMemo(() => {
+    const checkedAt = Date.parse(data?.checkedAt ?? "");
+    return data?.rows.filter((row) => {
+      const reportedAt = Date.parse(row.position?.at ?? "");
+      const age = checkedAt - reportedAt;
+      return row.status === "in" && row.position && Number.isFinite(reportedAt)
+        && Number.isFinite(checkedAt) && age >= 0 && age <= CURRENT_POSITION_WINDOW_MS;
+    }) ?? [];
+  }, [data]);
 
   return (
     <section className="staff-page staff-presence-page">
       <header>
         <div>
           <h1>Staff In The Yard</h1>
-          <p>Assigned staff vehicles currently reporting from within the yard boundary.</p>
+          <p>Assigned staff vehicles last reported within the yard boundary.</p>
         </div>
         <button
           disabled={loading || Boolean(preview)}
@@ -81,7 +87,7 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
         <>
           <div className="staff-presence-summary">
             <strong>{staffInYard.length}</strong>
-            <span>{staffInYard.length === 1 ? "staff vehicle" : "staff vehicles"} currently in the yard</span>
+            <span>{staffInYard.length === 1 ? "staff vehicle" : "staff vehicles"} reported in the yard</span>
             <small>Updated {when(data.checkedAt)} · automatically refreshes every minute</small>
           </div>
 
@@ -106,8 +112,8 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
             </ul>
           ) : (
             <div className="staff-presence-empty">
-              <h2>No Staff Vehicles Currently In The Yard</h2>
-              <p>Only recent, confirmed positions inside the yard boundary appear here.</p>
+              <h2>No Staff Vehicles Reported In The Yard</h2>
+              <p>Only confirmed positions reported during the last 24 hours appear here.</p>
             </div>
           )}
         </>
