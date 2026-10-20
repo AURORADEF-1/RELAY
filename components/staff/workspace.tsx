@@ -141,7 +141,32 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
             </div>
           )}
         </>
-      ) : loading ? <p role="status">Checking current yard positions…</p> : null}
+      ) : loading ? <StaffPresenceLoading /> : null}
+    </section>
+  );
+}
+
+function StaffPresenceLoading() {
+  return (
+    <section className="staff-presence-loading" role="status" aria-live="polite" aria-label="Checking current yard positions">
+      <div className="staff-loading-scene" aria-hidden="true">
+        <div className="staff-loading-grid" />
+        <div className="staff-loading-boundary">
+          <span className="staff-loading-sweep" />
+          <i className="staff-loading-vehicle vehicle-one" />
+          <i className="staff-loading-vehicle vehicle-two" />
+          <i className="staff-loading-vehicle vehicle-three" />
+          <i className="staff-loading-vehicle vehicle-four" />
+          <b>YARD</b>
+        </div>
+      </div>
+      <div className="staff-loading-copy">
+        <span>ASSETCARE+ LIVE PRESENCE</span>
+        <strong>Checking The Yard</strong>
+        <p>Comparing assigned staff vehicles with the latest GPS positions.</p>
+        <div className="staff-loading-progress"><i /></div>
+        <small>Connecting · Checking boundary · Confirming presence</small>
+      </div>
     </section>
   );
 }
