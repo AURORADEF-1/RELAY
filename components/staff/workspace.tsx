@@ -16,6 +16,7 @@ function when(value: string | null | undefined) {
 export function StaffWorkspace({ preview }: { preview?: StaffData }) {
   const [data, setData] = useState<StaffData | null>(preview ?? null);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(!preview);
 
@@ -51,16 +52,22 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
     return data?.rows.filter((row) => row.status === "in" && row.position) ?? [];
   }, [data]);
 
+  const matchingStaff = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("en-GB");
+    if (!query) return staffInYard;
+    return staffInYard.filter((row) => `${row.label} ${row.department}`.toLocaleLowerCase("en-GB").includes(query));
+  }, [search, staffInYard]);
+
   const costCentreGroups = useMemo(() => {
-    const groups = new Map<string, typeof staffInYard>();
-    for (const row of staffInYard) {
+    const groups = new Map<string, typeof matchingStaff>();
+    for (const row of matchingStaff) {
       const name = row.department.trim() || "Ungrouped";
       groups.set(name, [...(groups.get(name) ?? []), row]);
     }
     return [...groups.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([name, rows]) => [name, rows.sort((left, right) => left.label.localeCompare(right.label))] as const);
-  }, [staffInYard]);
+  }, [matchingStaff]);
 
   return (
     <section className="staff-page staff-presence-page">
@@ -90,12 +97,22 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
       {data ? (
         <>
           <div className="staff-presence-summary">
-            <strong>{staffInYard.length}</strong>
-            <span>{staffInYard.length === 1 ? "staff vehicle" : "staff vehicles"} reported in the yard</span>
+            <strong>{search.trim() ? matchingStaff.length : staffInYard.length}</strong>
+            <span>{search.trim() ? "matching staff vehicles" : `${staffInYard.length === 1 ? "staff vehicle" : "staff vehicles"} reported in the yard`}</span>
             <small>Updated {when(data.checkedAt)} · automatically refreshes every minute</small>
           </div>
 
-          {staffInYard.length ? (
+          <label className="staff-search">
+            <span>Search Staff Vehicles</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search registration, name or cost centre…"
+            />
+          </label>
+
+          {matchingStaff.length ? (
             <div className="staff-cost-centres">
               {costCentreGroups.map(([costCentre, rows]) => (
                 <section key={costCentre} className="staff-cost-centre">
@@ -122,8 +139,8 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
             </div>
           ) : (
             <div className="staff-presence-empty">
-              <h2>No Staff Vehicles Reported In The Yard</h2>
-              <p>No eligible staff vehicles have a last reported position inside the yard boundary.</p>
+              <h2>{search.trim() ? "No Matching Staff Vehicles" : "No Staff Vehicles Reported In The Yard"}</h2>
+              <p>{search.trim() ? "Try a different registration, name or cost centre." : "No eligible staff vehicles have a last reported position inside the yard boundary."}</p>
             </div>
           )}
         </>
