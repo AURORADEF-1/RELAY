@@ -6,6 +6,7 @@ import { getSupabaseAccessToken } from "@/lib/supabase";
 
 type Profile = { id: string; username: string | null; full_name: string | null; role: string | null; email: string | null; interface_mode: string | null; access_group: string | null; account_status: string | null; last_sign_in_at: string | null };
 type Draft = { fullName: string; email: string; role: string; interfaceMode: string; accessGroup: string; accountStatus: "active" | "disabled" };
+type PasswordDraft = { password: string; confirmation: string };
 type SortKey = "fullName" | "email" | "accessGroup" | "lastLogin";
 
 const sortOptions: { key: SortKey; label: string }[] = [
@@ -19,6 +20,8 @@ export function AdminUserEmailPanel() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [saving, setSaving] = useState<string | null>(null);
+  const [passwordDrafts, setPasswordDrafts] = useState<Record<string, PasswordDraft>>({});
+  const [passwordUserId, setPasswordUserId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("fullName");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -63,6 +66,26 @@ export function AdminUserEmailPanel() {
     finally { setSaving(null); }
   }
 
+  async function setPassword(userId: string) {
+    const draft = passwordDrafts[userId] ?? { password: "", confirmation: "" };
+    if (draft.password.length < 12) { setNotice("Password Must Be At Least 12 Characters."); return; }
+    if (draft.password !== draft.confirmation) { setNotice("Password Confirmation Does Not Match."); return; }
+    setPasswordUserId(userId); setNotice("");
+    try {
+      const token = await getSupabaseAccessToken();
+      const response = await fetch("/api/admin/user-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId, password: draft.password }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Unable To Update The Password.");
+      setPasswordDrafts((current) => ({ ...current, [userId]: { password: "", confirmation: "" } }));
+      setNotice("Password Updated.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Unable To Update The Password."); }
+    finally { setPasswordUserId(null); }
+  }
+
   return <section className="aurora-section admin-control-panel">
     <div className="aurora-kicker">Account directory</div><h2 className="mt-4 aurora-heading">Users &amp; Access</h2>
     <p className="mt-3 aurora-copy">View every AssetCare+ account and maintain its display name, contact email and access group. The access group is the source of truth for permissions and interface access.</p>
@@ -76,6 +99,15 @@ export function AdminUserEmailPanel() {
       <label>Account Status<select value={drafts[profile.id]?.accountStatus ?? "active"} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], accountStatus: e.target.value as "active" | "disabled" } })} className="aurora-select"><option value="active">Active</option><option value="disabled">Disabled</option></select></label>
       <div className="admin-user-readonly"><span>Last Login</span><strong>{formatLastLogin(profile.last_sign_in_at)}</strong></div>
       <button onClick={() => void save(profile.id)} disabled={saving === profile.id} className="aurora-button-primary disabled:opacity-60">{saving === profile.id ? "Saving…" : "Save Changes"}</button></div>
+      <details className="admin-user-password-panel">
+        <summary>Set New Password</summary>
+        <p>Existing passwords cannot be viewed. Set a replacement of at least 12 characters.</p>
+        <div className="admin-user-password-grid">
+          <label>New Password<input type="password" autoComplete="new-password" value={passwordDrafts[profile.id]?.password ?? ""} onChange={(event) => setPasswordDrafts((current) => ({ ...current, [profile.id]: { password: event.target.value, confirmation: current[profile.id]?.confirmation ?? "" } }))} className="aurora-input" /></label>
+          <label>Confirm Password<input type="password" autoComplete="new-password" value={passwordDrafts[profile.id]?.confirmation ?? ""} onChange={(event) => setPasswordDrafts((current) => ({ ...current, [profile.id]: { password: current[profile.id]?.password ?? "", confirmation: event.target.value } }))} className="aurora-input" /></label>
+          <button type="button" onClick={() => void setPassword(profile.id)} disabled={passwordUserId === profile.id} className="aurora-button-primary disabled:opacity-60">{passwordUserId === profile.id ? "Updating…" : "Update Password"}</button>
+        </div>
+      </details>
     </div>)}</div>
   </section>;
 }

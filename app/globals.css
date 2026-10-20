@@ -10125,6 +10125,46 @@ html[data-theme="dark"] .workshop-map-status-quote { color: #d8b4fe; }
   color-scheme: dark;
 }
 
+.admin-user-password-panel {
+  margin-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.85rem;
+}
+
+.admin-user-password-panel summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.admin-user-password-panel p {
+  margin: 0.65rem 0 0;
+  color: var(--foreground-muted);
+  font-size: 0.82rem;
+}
+
+.admin-user-password-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 0.85rem;
+  align-items: end;
+  margin-top: 0.85rem;
+}
+
+.admin-user-password-grid label {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--foreground-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .admin-user-password-grid { grid-template-columns: 1fr; }
+  .admin-user-password-grid > button { width: 100%; }
+}
+
 @media (max-width: 1200px) {
   .admin-user-account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-user-account-grid > button { justify-self: start; }
