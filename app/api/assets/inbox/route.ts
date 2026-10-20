@@ -7,12 +7,13 @@ export async function GET(request:NextRequest){try{
  const auth=await authorizeAssets(request,true),kind=request.nextUrl.searchParams.get('kind'),offset=Number(request.nextUrl.searchParams.get('offset')??0),before=request.nextUrl.searchParams.get('before')??new Date().toISOString();
  if(kind&&!kinds.includes(kind)||!Number.isInteger(offset)||offset<0||offset>10000||!Number.isFinite(Date.parse(before)))throw new JcbError('Invalid inbox filter.',400);
  if(request.nextUrl.searchParams.get('summary')==='true'){const count=await auth.supabase.rpc('asset_inbox_unread_count');if(count.error)throw new JcbError('Inbox count unavailable.',503);return jcbJson({unread:Number(count.data)});}
- const [r,count]=await Promise.all([auth.supabase.rpc('asset_inbox_page',{p_kind:kind||null,p_unread:request.nextUrl.searchParams.get('unread')==='true',p_before:before,p_offset:offset}),auth.supabase.rpc('asset_inbox_unread_count')]);
- if(r.error||count.error)throw new JcbError('Asset Alerts is not ready. Please retry after setup completes.',503);
+ const categoryCount=kind?(async()=>{let total=0;for(let pageOffset=0;pageOffset<=10000;pageOffset+=50){const page=await auth.supabase.rpc('asset_inbox_page',{p_kind:kind,p_unread:true,p_before:before,p_offset:pageOffset});if(page.error)throw new JcbError('Inbox count unavailable.',503);total+=Math.min(page.data.length,50);if(page.data.length<=50)break;}return total;})():null;
+ const [r,count]=await Promise.all([auth.supabase.rpc('asset_inbox_page',{p_kind:kind||null,p_unread:request.nextUrl.searchParams.get('unread')==='true',p_before:before,p_offset:offset}),categoryCount??auth.supabase.rpc('asset_inbox_unread_count')]);
+ if(r.error||typeof count!=='number'&&count.error)throw new JcbError('Asset Alerts is not ready. Please retry after setup completes.',503);
  const rows=r.data.slice(0,50),ids=[...new Set(rows.map((r:{machine_id:string})=>r.machine_id).filter(Boolean))],eventIds=rows.map((r:{id:string})=>r.id);
  const [machines,notes]=await Promise.all([ids.length?auth.supabase.from('machines').select('id,machine_number,make,model').in('id',ids):Promise.resolve({data:[],error:null}),eventIds.length?auth.supabase.from('asset_event_notes').select('id,event_id,note,author_name,created_at').in('event_id',eventIds).order('created_at',{ascending:true}):Promise.resolve({data:[],error:null})]);
  if(machines.error)throw new JcbError('Machine identities unavailable.',503);if(notes.error)throw new JcbError('Alert notes unavailable.',503);
- return jcbJson({rows:rows.map((r:{id:string;machine_id:string})=>({...r,machine:machines.data?.find(m=>m.id===r.machine_id),notes:notes.data?.filter(n=>n.event_id===r.id)})),next:r.data.length>50?offset+50:null,before,enabled:process.env.ASSET_INBOX_ENABLED==='true',unread:Number(count.data)});
+ return jcbJson({rows:rows.map((r:{id:string;machine_id:string})=>({...r,machine:machines.data?.find(m=>m.id===r.machine_id),notes:notes.data?.filter(n=>n.event_id===r.id)})),next:r.data.length>50?offset+50:null,before,enabled:process.env.ASSET_INBOX_ENABLED==='true',unread:typeof count==='number'?count:Number(count.data)});
  }catch(e){return jcbError(e);}}
 export async function POST(request:NextRequest){try{
  const auth=await authorizeAssets(request,true),body=await request.json().catch(()=>null);
