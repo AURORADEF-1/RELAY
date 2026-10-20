@@ -7,12 +7,12 @@ export async function GET(request:NextRequest){try{
  const auth=await authorizeAssets(request,true),kind=request.nextUrl.searchParams.get('kind'),offset=Number(request.nextUrl.searchParams.get('offset')??0),before=request.nextUrl.searchParams.get('before')??new Date().toISOString();
  if(kind&&!kinds.includes(kind)||!Number.isInteger(offset)||offset<0||offset>10000||!Number.isFinite(Date.parse(before)))throw new JcbError('Invalid inbox filter.',400);
  if(request.nextUrl.searchParams.get('summary')==='true'){const count=await auth.supabase.rpc('asset_inbox_unread_count');if(count.error)throw new JcbError('Inbox count unavailable.',503);return jcbJson({unread:Number(count.data)});}
- const r=await auth.supabase.rpc('asset_inbox_page',{p_kind:kind||null,p_unread:request.nextUrl.searchParams.get('unread')==='true',p_before:before,p_offset:offset});
- if(r.error)throw new JcbError('Asset Alerts is not ready. Please retry after setup completes.',503);
+ const [r,count]=await Promise.all([auth.supabase.rpc('asset_inbox_page',{p_kind:kind||null,p_unread:request.nextUrl.searchParams.get('unread')==='true',p_before:before,p_offset:offset}),auth.supabase.rpc('asset_inbox_unread_count')]);
+ if(r.error||count.error)throw new JcbError('Asset Alerts is not ready. Please retry after setup completes.',503);
  const rows=r.data.slice(0,50),ids=[...new Set(rows.map((r:{machine_id:string})=>r.machine_id).filter(Boolean))];
  const machines=ids.length?await auth.supabase.from('machines').select('id,machine_number,make,model').in('id',ids):{data:[],error:null};
  if(machines.error)throw new JcbError('Machine identities unavailable.',503);
- return jcbJson({rows:rows.map((r:{machine_id:string})=>({...r,machine:machines.data?.find(m=>m.id===r.machine_id)})),next:r.data.length>50?offset+50:null,before,enabled:process.env.ASSET_INBOX_ENABLED==='true'});
+ return jcbJson({rows:rows.map((r:{machine_id:string})=>({...r,machine:machines.data?.find(m=>m.id===r.machine_id)})),next:r.data.length>50?offset+50:null,before,enabled:process.env.ASSET_INBOX_ENABLED==='true',unread:Number(count.data)});
  }catch(e){return jcbError(e);}}
 export async function POST(request:NextRequest){try{
  const auth=await authorizeAssets(request,true),body=await request.json().catch(()=>null);
