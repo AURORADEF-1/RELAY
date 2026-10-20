@@ -92,6 +92,7 @@
 .trip-direction-icon>span.is-speeding.is-red{background:linear-gradient(145deg,#ff6b6b,#c9172d);box-shadow:0 0 0 2px #a70d20,0 3px 9px #7f1d1dcc}
 .trip-direction-icon>span.is-speeding:after{border-color:#ffffff70}
 .trip-direction-icon>span.is-speeding svg{filter:drop-shadow(0 1px 1px #7f1d1d)}
+.trip-overview-direction-icon>span{border-color:#fff;background:var(--trip-route-colour);color:#fff;cursor:pointer;box-shadow:0 0 0 1px #102c3b99,0 3px 8px #00131f99}
 .trip-stop-icon{border:0!important;background:transparent!important}
 .trip-stop-icon>span{display:grid;width:24px;height:24px;place-items:center;border:2px solid #fff;border-radius:50%;background:linear-gradient(145deg,#f8fff4,#cde7c4);color:#55705c;font-size:.72rem;font-weight:900;line-height:1;box-shadow:0 0 0 1px #6f8969,0 3px 8px #00131f70}
 .trip-stop-popup>strong{color:#698260}
