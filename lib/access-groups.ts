@@ -45,9 +45,9 @@ export const accessGroupDescriptions: Record<AccessGroupId, string> = {
 const exactGroupRoutes: Partial<Record<AccessGroupId, string[]>> = {
   front_counter: ["/terminal", "/wallboard"],
   fitter: ["/fleet"],
-  workshop: ["/console", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler"],
-  transport: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/reports"],
-  office: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/reports"],
+  workshop: ["/console", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/staff"],
+  transport: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/staff", "/reports"],
+  office: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/staff", "/reports"],
   assetcare: ["/assets", "/fleet", "/fleet/map", "/fleet/register"],
 };
 

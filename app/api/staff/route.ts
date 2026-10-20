@@ -11,7 +11,7 @@ import {JcbError} from '@/lib/integrations/jcb/client';
 export function normaliseStaffMachine(value:unknown):LinkedJcbMachine|null{if(!value||typeof value!=='object')return null;const machine=value as LinkedJcbMachine;if(typeof machine.pin!=='string'||typeof machine.equipmentId!=='string'||!machine.pin.trim()||!machine.equipmentId.trim())return null;if(machine.relay&&typeof machine.relay.machine_number!=='string')return {...machine,relay:{...machine.relay,machine_number:machine.relay.machine_number==null?machine.equipmentId:String(machine.relay.machine_number)}};return machine;}
 export function isStaffAssetGroup(value:string|null|undefined){const group=(value??'').trim().replace(/\s+/g,' ').toLowerCase();return group!==''&&!new Set(['non shared','plant','bulker trailers','stock']).has(group);}
 export async function GET(request:NextRequest){try{
- await authorizeAssets(request,true);
+ await authorizeAssets(request,true,['admin','workshop','office','transport']);
  const history=await allRows<SavedAsset>(operationsDatabase(),'assetcare_assets','asset_id,machine,position_history','asset_id');
  let sourceMachines=history.map(row=>normaliseStaffMachine(row.machine)).filter((machine):machine is LinkedJcbMachine=>!!machine),warning:string|null='Live tracking is temporarily unavailable. Showing the latest saved positions.';
  try{const fleet=await getAssetCareFleet();sourceMachines=fleet.machines.map(normaliseStaffMachine).filter((machine):machine is LinkedJcbMachine=>!!machine);warning=fleet.stale?'Tracking collection needs attention. Showing the latest available positions.':null;}catch{/* Saved tracker positions keep this page useful during a provider outage. */}

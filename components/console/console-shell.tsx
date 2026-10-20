@@ -131,7 +131,7 @@ const navigation: NavigationItem[] = [
   },
   { href: "/filters", label: "Filter Lookup", icon: "filter", category: "requests" },
   { href: "/settings", label: "Settings", icon: "settings", category: "administration" },
-  { href: "/staff", label: "Staff", icon: "fleet", category: "administration", adminOnly: true },
+  { href: "/staff", label: "Staff", icon: "fleet", category: "fleet", adminOnly: true, groups: ["admin", "workshop", "office", "transport"] },
   { href: "/assets", label: "Dashboard", icon: "fleet", category: "fleet", assetOnly: true },
   { href: "/fleet", label: "Fleet Map", icon: "fleet", category: "fleet", fleetMemberOnly: true },
   { href: "/fleet/register", label: "Fleet Workspace", icon: "fleet", category: "fleet", adminOnly: true, groups: ["admin", "transport", "workshop", "office", "assetcare"] },
