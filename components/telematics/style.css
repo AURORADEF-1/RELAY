@@ -196,10 +196,13 @@
 .fleet-map-shell .fleet-location-views .jcb-button{display:flex;min-height:34px;align-items:center;justify-content:space-between;margin:0;padding:6px 9px;border-radius:7px;background:var(--background-panel-strong);font-size:.68rem}
 .fleet-map-shell .fleet-location-views .jcb-sync{margin:7px 0 0;color:var(--foreground-subtle);font-size:.61rem;line-height:1.5}
 .fleet-map-shell .fleet-detail-location section[aria-label="Travel status"]{margin:0;padding:0;border-bottom:0}
-.fleet-map-shell .asset-share{margin:10px 0 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-.fleet-map-shell .asset-share h3{margin:0 0 7px;padding:0;border:0;font-size:.66rem}
-.fleet-map-shell .asset-share>.jcb-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
-.fleet-map-shell .asset-share>.jcb-actions button,.fleet-map-shell .asset-share>.jcb-actions a{display:flex;min-height:28px;align-items:center;justify-content:center;padding:4px 5px;text-align:center;font-size:.58rem}
+.fleet-map-shell .asset-share{grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.fleet-map-shell .asset-share>header{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-items:start}
+.fleet-map-shell .asset-share h3{margin:0;padding:0;border:0;font-size:.72rem}
+.fleet-map-shell .asset-share>header>p{margin:0;font-size:.66rem;line-height:1.4}
+.fleet-map-shell .asset-share>.jcb-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+.fleet-map-shell .asset-share>.jcb-actions>*:last-child{grid-column:1/-1}
+.fleet-map-shell .asset-share>.jcb-actions button,.fleet-map-shell .asset-share>.jcb-actions a{display:flex;width:100%;min-height:34px;align-items:center;justify-content:center;padding:5px 7px;text-align:center;font-size:.62rem;line-height:1.2}
 .fleet-map-shell .jcb-detail .jcb-metrics{gap:6px}
 .fleet-map-shell .jcb-detail .jcb-metrics>div{border:1px solid var(--border);border-radius:7px;background:var(--background-panel-strong);padding:8px}
 .fleet-map-shell .jcb-detail .jcb-metrics dt{font-size:.62rem}.fleet-map-shell .jcb-detail .jcb-metrics dd{margin:2px 0;font-size:.9rem}
