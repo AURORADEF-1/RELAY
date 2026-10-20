@@ -9,7 +9,8 @@ export async function GET(request:NextRequest){try{
  if(kind&&!kinds.includes(kind)||fleet.length>100||!Number.isInteger(offset)||offset<0||offset>10000||!Number.isFinite(Date.parse(before)))throw new JcbError('Invalid inbox filter.',400);
  if(request.nextUrl.searchParams.get('summary')==='true'){const count=await auth.supabase.rpc('asset_inbox_unread_count');if(count.error)throw new JcbError('Inbox count unavailable.',503);return jcbJson({unread:Number(count.data)});}
  if(fleet){
-  const machines=await auth.supabase.from('machines').select('id,machine_number,make,model').ilike('machine_number',fleet);
+  const search=fleet.replace(/[,%()]/g,' ').trim(),pattern=`%${search.replaceAll('%','\\%').replaceAll('_','\\_')}%`;
+  const machines=await auth.supabase.from('machines').select('id,machine_number,make,model').or(`machine_number.ilike.${pattern},make.ilike.${pattern},model.ilike.${pattern}`);
   if(machines.error)throw new JcbError('Machine search unavailable.',503);const machineIds=(machines.data??[]).map(machine=>machine.id);
   const events:ItemRow[]=[];
   if(machineIds.length)for(let start=0;;start+=1000){const page=await auth.supabase.from('asset_events').select('id,machine_id,provider,kind,title,detail,occurred_at,created_at,payload').in('machine_id',machineIds).neq('kind','movement').order('created_at',{ascending:false}).range(start,start+999);if(page.error)throw new JcbError('Historical alerts unavailable.',503);events.push(...page.data as ItemRow[]);if(page.data.length<1000)break;}
