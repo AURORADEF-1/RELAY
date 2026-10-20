@@ -20,9 +20,9 @@ export function AssetInbox(){const [assetQuery,setAssetQuery]=useState(''),[flee
  return <section className="asset-workspace asset-inbox-workspace">
   <header className="asset-inbox-hero">
    <div><p className="asset-eyebrow">AssetCare+ · Fleet Intelligence</p><h1>Asset Alerts</h1><p>One place for fleet movements, reported faults and tracking exceptions.</p></div>
+   <div className="asset-inbox-count"><strong>{unreadTotal??'—'}</strong><span>{kind?'category unread':'total unread'}</span></div>
   </header>
   <div className="asset-inbox-toolbar">
-   <div className="asset-inbox-count"><strong>{unreadTotal??'—'}</strong><span>{kind?'category unread':'total unread'}</span></div>
    <div className="asset-filters">
     <label><span>Update Type</span><select value={kind} onChange={e=>{setKind(e.target.value);setOffset(0);}}><option value="">All Updates</option><option value="sign_watch">SignWatch</option><option value="yard_arrival">Returned to Yard</option><option value="yard_departure">Yard Departures</option><option value="fault">Fault Codes</option><option value="not_checked_in">Not Checked In</option><option value="data_unavailable">Data Unavailable</option></select></label>
     <label><span>Sort By</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="category">Update category</option><option value="asset">Asset A–Z</option></select></label>
