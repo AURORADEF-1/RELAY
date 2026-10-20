@@ -35,7 +35,7 @@ export function AssetInbox(){const [assetQuery,setAssetQuery]=useState(''),[flee
   </div>
   {!enabled&&<p role="status" className="asset-inbox-notice">Automatic inbox collection is awaiting activation.</p>}
   {error&&<p role="alert">{error}</p>}
-  {(busy||fleetFilter)&&<p role="status" className="asset-inbox-status">{busy?'Loading AssetCare+ fleet updates…':`${displayedRows.length} historical ${displayedRows.length===1?'alert':'alerts'} shown for ${fleetFilter}`}</p>}
+  {busy&&<p role="status" className="asset-inbox-status">Loading AssetCare+ fleet updates…</p>}{!busy&&fleetFilter&&<p role="status" className="sr-only">{displayedRows.length} historical {displayedRows.length===1?'alert':'alerts'} shown for {fleetFilter}</p>}
   {!busy&&!error&&!displayedRows.length&&<article className="asset-card asset-inbox-empty"><h2>{fleetFilter?`No alerts for ${fleetFilter}`:`No ${unread?'unread ':''}updates`}</h2><p>{fleetFilter?'Check the fleet number, asset title or note search, or clear it to see all alerts.':'New events will appear after scheduled fleet collection.'}</p></article>}
   <div className="asset-inbox-feed">{displayedRows.map(r=><article className={`asset-inbox-item asset-inbox-${r.kind} ${r.read_at?'':'asset-unread'}`} key={r.id}>
    <div className="asset-inbox-card-head"><span className="asset-inbox-kind">{kindLabels[r.kind]??'Update'}</span>{!r.read_at&&<span className="asset-inbox-new">New</span>}<time>{date(r.occurred_at)}</time></div>
