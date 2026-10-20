@@ -6,7 +6,6 @@ import type { StaffData } from "@/lib/staff/model";
 import "./style.css";
 
 const REFRESH_INTERVAL_MS = 60_000;
-const CURRENT_POSITION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function when(value: string | null | undefined) {
   return value
@@ -49,13 +48,7 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
   }, [preview, refresh]);
 
   const staffInYard = useMemo(() => {
-    const checkedAt = Date.parse(data?.checkedAt ?? "");
-    return data?.rows.filter((row) => {
-      const reportedAt = Date.parse(row.position?.at ?? "");
-      const age = checkedAt - reportedAt;
-      return row.status === "in" && row.position && Number.isFinite(reportedAt)
-        && Number.isFinite(checkedAt) && age >= 0 && age <= CURRENT_POSITION_WINDOW_MS;
-    }) ?? [];
+    return data?.rows.filter((row) => row.status === "in" && row.position) ?? [];
   }, [data]);
 
   return (
@@ -113,7 +106,7 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
           ) : (
             <div className="staff-presence-empty">
               <h2>No Staff Vehicles Reported In The Yard</h2>
-              <p>Only confirmed positions reported during the last 24 hours appear here.</p>
+              <p>No eligible staff vehicles have a last reported position inside the yard boundary.</p>
             </div>
           )}
         </>
