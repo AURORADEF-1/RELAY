@@ -17,6 +17,14 @@ export async function GET(request:NextRequest){try{
 export async function POST(request:NextRequest){try{
  const auth=await authorizeAssets(request,true),body=await request.json().catch(()=>null);
  if(body?.action==='acknowledge_all'){
+  const kind=typeof body.kind==='string'&&body.kind?body.kind:null;
+  if(kind&&!kinds.includes(kind))throw new JcbError('Invalid inbox filter.',400);
+  if(kind){
+   const before=new Date().toISOString(),ids:string[]=[];
+   for(let offset=0;offset<=10000;offset+=50){const page=await auth.supabase.rpc('asset_inbox_page',{p_kind:kind,p_unread:true,p_before:before,p_offset:offset});if(page.error)throw new JcbError('Unable to load category alerts.',503);ids.push(...page.data.slice(0,50).map((event:{id:string})=>event.id));if(page.data.length<=50)break;}
+   const now=new Date().toISOString();for(let start=0;start<ids.length;start+=500){const applied=await auth.supabase.from('asset_event_status').upsert(ids.slice(start,start+500).map(event_id=>({event_id,read_at:now,read_by:auth.user.id,acknowledged_at:now,acknowledged_by:auth.user.id})),{onConflict:'event_id'});if(applied.error)throw new JcbError('Unable to acknowledge category alerts.',503);}
+   return jcbJson({ok:true,acknowledged:ids.length});
+  }
   const acknowledged=await auth.supabase.rpc('asset_inbox_acknowledge_all');
   if(acknowledged.error)throw new JcbError('Unable to acknowledge all alerts.',503);
   return jcbJson({ok:true,acknowledged:Number(acknowledged.data)});
