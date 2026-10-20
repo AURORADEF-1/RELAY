@@ -7,9 +7,10 @@ vi.mock('@/lib/assets/access',()=>({authorizeAssets:m.auth}));
 vi.mock('@/lib/integrations/assetcare/server',()=>({getAssetCareFleet:m.fleet}));
 vi.mock('@/lib/fleet-map/group-store',()=>({groupedFleet:m.groups}));
 vi.mock('@/lib/fleet-operations/server',()=>({allRows:m.rows,operationsDatabase:m.db}));
-import {GET,normaliseStaffMachine} from '@/app/api/staff/route';
+import {GET,isStaffAssetGroup,normaliseStaffMachine} from '@/app/api/staff/route';
 beforeEach(()=>vi.resetAllMocks());
 it('normalises legacy numeric linked machine numbers before grouping',()=>{const machine=normaliseStaffMachine({pin:'p',equipmentId:'AB12 CDE - Person',relay:{machine_number:12345}});expect(machine?.relay?.machine_number).toBe('12345');});
+it('treats every assigned group as staff except Non Shared, Plant and Bulker Trailers',()=>{expect(isStaffAssetGroup('Workshop')).toBe(true);expect(isStaffAssetGroup('Fitter')).toBe(true);expect(isStaffAssetGroup('Office')).toBe(true);expect(isStaffAssetGroup('Non Shared')).toBe(false);expect(isStaffAssetGroup('Plant')).toBe(false);expect(isStaffAssetGroup('Bulker Trailers')).toBe(false);});
 it('rejects non-admins before reading any staff positions',async()=>{m.auth.mockRejectedValue(new JcbError('Admin required',403));const result=await GET(new NextRequest('https://relay.test/api/staff'));expect(result.status).toBe(403);expect(m.auth).toHaveBeenCalledWith(expect.anything(),true);expect(m.fleet).not.toHaveBeenCalled();expect(m.db).not.toHaveBeenCalled();});
 it('returns only People assets with private no-store caching',async()=>{m.auth.mockResolvedValue({admin:true});m.fleet.mockResolvedValue({machines:[],stale:false});m.rows.mockResolvedValue([]);m.groups.mockResolvedValue([{pin:'p',equipmentId:'Example Person',assetCategory:'People',assetGroup:'Workshop'},{pin:'m',equipmentId:'Excavator',assetCategory:'Plant'}]);const result=await GET(new NextRequest('https://relay.test/api/staff'));expect((await result.json()).rows.map((r:{id:string})=>r.id)).toEqual(['p']);expect(result.headers.get('cache-control')).toBe('private, no-store');});
 
