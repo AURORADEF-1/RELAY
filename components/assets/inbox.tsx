@@ -20,7 +20,6 @@ export function AssetInbox(){const [assetQuery,setAssetQuery]=useState(''),[flee
  return <section className="asset-workspace asset-inbox-workspace">
   <header className="asset-inbox-hero">
    <div><p className="asset-eyebrow">AssetCare+ · Fleet Intelligence</p><h1>Asset Alerts</h1><p>One place for fleet movements, reported faults and tracking exceptions.</p></div>
-   <form className="asset-inbox-search" role="search" onSubmit={e=>{e.preventDefault();setFleetFilter(assetQuery.trim());}}><label className="sr-only" htmlFor="alert-asset-search">Filter alerts by fleet number</label><input id="alert-asset-search" type="search" value={assetQuery} onChange={e=>{setAssetQuery(e.target.value);if(!e.target.value)setFleetFilter('');}} placeholder="Enter fleet number…" maxLength={100}/><button disabled={!assetQuery.trim()}>Search</button></form>
   </header>
   <div className="asset-inbox-toolbar">
    <div className="asset-inbox-count"><strong>{unreadTotal??'—'}</strong><span>total unread</span></div>
@@ -32,6 +31,7 @@ export function AssetInbox(){const [assetQuery,setAssetQuery]=useState(''),[flee
     <button className="asset-acknowledge-all" disabled={busy||saving==='all'||unreadTotal===0} onClick={()=>void acknowledgeAll()}>{saving==='all'?'Acknowledging…':'Acknowledge All'}</button>
    </div>
   </div>
+  <form className="asset-inbox-search" role="search" onSubmit={e=>{e.preventDefault();setFleetFilter(assetQuery.trim());}}><label className="sr-only" htmlFor="alert-asset-search">Filter alerts by fleet number</label><input id="alert-asset-search" type="search" value={assetQuery} onChange={e=>{setAssetQuery(e.target.value);if(!e.target.value)setFleetFilter('');}} placeholder="Enter fleet number…" maxLength={100}/><button disabled={!assetQuery.trim()}>Search</button></form>
   {!enabled&&<p role="status" className="asset-inbox-notice">Automatic inbox collection is awaiting activation.</p>}
   {error&&<p role="alert">{error}</p>}
   <p role="status" className="asset-inbox-status">{busy?'Loading AssetCare+ fleet updates…':fleetFilter?`${displayedRows.length} ${displayedRows.length===1?'alert':'alerts'} shown for ${fleetFilter}`:`${rows.length} ${rows.length===1?'item':'items'} shown`}</p>
