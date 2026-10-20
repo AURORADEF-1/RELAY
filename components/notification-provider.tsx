@@ -106,6 +106,13 @@ const REQUEST_NOTIFICATION_TYPES = new Set([
   "ready_for_collection",
 ]);
 
+export function canReceivePendingJobAlerts(
+  adminUser: boolean,
+  accessGroup: string | null | undefined,
+) {
+  return adminUser || accessGroup === "parts";
+}
+
 function emitAdminExtensionNotification(notification: {
   id: string;
   type: string;
@@ -444,7 +451,7 @@ export function NotificationProvider({
     [],
   );
 
-  const refreshPendingTicketCount = useCallback(async (adminUser: boolean) => {
+  const refreshPendingTicketCount = useCallback(async (eligibleUser: boolean) => {
     if (pendingCountInFlightRef.current) {
       return pendingCountInFlightRef.current;
     }
@@ -472,7 +479,7 @@ export function NotificationProvider({
         const previousPendingTicketId = latestPendingTicketIdRef.current;
         latestPendingTicketIdRef.current = latestPendingTicket?.id ?? null;
 
-        if (!adminUser) {
+        if (!eligibleUser) {
           pendingTicketsInitializedRef.current = true;
           return;
         }
@@ -1011,6 +1018,11 @@ export function NotificationProvider({
           return;
         }
 
+        const receivesPendingTicketAlerts = canReceivePendingJobAlerts(
+          adminUser,
+          profile?.access_group,
+        );
+
         setIsAuthenticated(true);
         isAuthenticatedRef.current = true;
         setIsAdmin(adminUser);
@@ -1102,8 +1114,8 @@ export function NotificationProvider({
           showToasts: true,
         });
 
-        if (adminUser) {
-          await refreshPendingTicketCount(adminUser);
+        if (receivesPendingTicketAlerts) {
+          await refreshPendingTicketCount(receivesPendingTicketAlerts);
         }
 
         await refreshUrgentTicketReminders();
@@ -1137,7 +1149,7 @@ export function NotificationProvider({
           },
         );
 
-        if (adminUser) {
+        if (receivesPendingTicketAlerts) {
           channel.on(
             "postgres_changes",
             {
@@ -1151,7 +1163,7 @@ export function NotificationProvider({
                 return;
               }
 
-              await refreshPendingTicketCount(adminUser);
+              await refreshPendingTicketCount(receivesPendingTicketAlerts);
             },
           );
         }
@@ -1181,8 +1193,8 @@ export function NotificationProvider({
             void syncUnreadNotifications(supabase, user.id, adminUser, {
               showToasts: true,
             });
-            if (adminUser) {
-              void refreshPendingTicketCount(adminUser);
+            if (receivesPendingTicketAlerts) {
+              void refreshPendingTicketCount(receivesPendingTicketAlerts);
             }
             void refreshUrgentTicketReminders();
             return;
@@ -1198,7 +1210,9 @@ export function NotificationProvider({
               syncUnreadNotifications(supabase, user.id, adminUser, {
                 showToasts: true,
               }),
-              adminUser ? refreshPendingTicketCount(adminUser) : Promise.resolve(),
+              receivesPendingTicketAlerts
+                ? refreshPendingTicketCount(receivesPendingTicketAlerts)
+                : Promise.resolve(),
               refreshUrgentTicketReminders(),
             ]).catch((syncError) => {
               console.error("Failed to reconcile AssetCare+ activity after Realtime error", syncError);
@@ -1229,8 +1243,8 @@ export function NotificationProvider({
                     showToasts: true,
                   });
 
-                  if (adminUser) {
-                    await refreshPendingTicketCount(adminUser);
+                  if (receivesPendingTicketAlerts) {
+                    await refreshPendingTicketCount(receivesPendingTicketAlerts);
                   }
 
                   await refreshUrgentTicketReminders();
