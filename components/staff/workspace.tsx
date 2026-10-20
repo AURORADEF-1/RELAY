@@ -87,9 +87,6 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
         </button>
       </header>
 
-      <p className="staff-note">
-        Vehicle location is an indication only and does not confirm that the named person is present.
-      </p>
       {preview ? <p className="staff-note">Preview data only.</p> : null}
       {error ? <p role="alert" className="staff-warning">{error}</p> : null}
       {data?.warning ? <p role="status" className="staff-warning">{data.warning}</p> : null}
