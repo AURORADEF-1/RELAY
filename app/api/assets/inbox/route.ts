@@ -3,10 +3,21 @@ import {authorizeAssets} from '@/lib/assets/access';
 import {jcbJson,jcbError} from '@/lib/integrations/jcb/server';
 import {JcbError} from '@/lib/integrations/jcb/client';
 const kinds=['movement','yard_arrival','yard_departure','fault','not_checked_in','data_unavailable','sign_watch'];
+type ItemRow={id:string;machine_id:string;provider:string;kind:string;title:string;detail:string;occurred_at:string;created_at:string;payload:Record<string,unknown>};
 export async function GET(request:NextRequest){try{
- const auth=await authorizeAssets(request,true),kind=request.nextUrl.searchParams.get('kind'),offset=Number(request.nextUrl.searchParams.get('offset')??0),before=request.nextUrl.searchParams.get('before')??new Date().toISOString();
- if(kind&&!kinds.includes(kind)||!Number.isInteger(offset)||offset<0||offset>10000||!Number.isFinite(Date.parse(before)))throw new JcbError('Invalid inbox filter.',400);
+ const auth=await authorizeAssets(request,true),kind=request.nextUrl.searchParams.get('kind'),fleet=request.nextUrl.searchParams.get('fleet')?.trim()??'',offset=Number(request.nextUrl.searchParams.get('offset')??0),before=request.nextUrl.searchParams.get('before')??new Date().toISOString();
+ if(kind&&!kinds.includes(kind)||fleet.length>100||!Number.isInteger(offset)||offset<0||offset>10000||!Number.isFinite(Date.parse(before)))throw new JcbError('Invalid inbox filter.',400);
  if(request.nextUrl.searchParams.get('summary')==='true'){const count=await auth.supabase.rpc('asset_inbox_unread_count');if(count.error)throw new JcbError('Inbox count unavailable.',503);return jcbJson({unread:Number(count.data)});}
+ if(fleet){
+  const machines=await auth.supabase.from('machines').select('id,machine_number,make,model').ilike('machine_number',fleet);
+  if(machines.error)throw new JcbError('Machine search unavailable.',503);const machineIds=(machines.data??[]).map(machine=>machine.id);
+  const events:ItemRow[]=[];
+  if(machineIds.length)for(let start=0;;start+=1000){const page=await auth.supabase.from('asset_events').select('id,machine_id,provider,kind,title,detail,occurred_at,created_at,payload').in('machine_id',machineIds).neq('kind','movement').order('created_at',{ascending:false}).range(start,start+999);if(page.error)throw new JcbError('Historical alerts unavailable.',503);events.push(...page.data as ItemRow[]);if(page.data.length<1000)break;}
+  const eventIds=events.map(event=>event.id),statuses:{event_id:string;read_at:string;acknowledged_at:string|null}[]=[],notes:{id:string;event_id:string;note:string;author_name:string;created_at:string}[]=[];
+  for(let start=0;start<eventIds.length;start+=200){const ids=eventIds.slice(start,start+200),[statusPage,notePage]=await Promise.all([auth.supabase.from('asset_event_status').select('event_id,read_at,acknowledged_at').in('event_id',ids),auth.supabase.from('asset_event_notes').select('id,event_id,note,author_name,created_at').in('event_id',ids).order('created_at',{ascending:true})]);if(statusPage.error||notePage.error)throw new JcbError('Historical alert details unavailable.',503);statuses.push(...statusPage.data);notes.push(...notePage.data);}
+  const count=await auth.supabase.rpc('asset_inbox_unread_count');if(count.error)throw new JcbError('Inbox count unavailable.',503);
+  return jcbJson({rows:events.map(event=>{const status=statuses.find(item=>item.event_id===event.id);return {...event,read_at:status?.read_at??null,acknowledged_at:status?.acknowledged_at??null,machine:machines.data?.find(machine=>machine.id===event.machine_id),notes:notes.filter(note=>note.event_id===event.id)};}),next:null,before,enabled:process.env.ASSET_INBOX_ENABLED==='true',unread:Number(count.data)});
+ }
  const categoryCount=kind?(async()=>{let total=0;for(let pageOffset=0;pageOffset<=10000;pageOffset+=50){const page=await auth.supabase.rpc('asset_inbox_page',{p_kind:kind,p_unread:true,p_before:before,p_offset:pageOffset});if(page.error)throw new JcbError('Inbox count unavailable.',503);total+=Math.min(page.data.length,50);if(page.data.length<=50)break;}return total;})():null;
  const [r,count]=await Promise.all([auth.supabase.rpc('asset_inbox_page',{p_kind:kind||null,p_unread:request.nextUrl.searchParams.get('unread')==='true',p_before:before,p_offset:offset}),categoryCount??auth.supabase.rpc('asset_inbox_unread_count')]);
  if(r.error||typeof count!=='number'&&count.error)throw new JcbError('Asset Alerts is not ready. Please retry after setup completes.',503);
