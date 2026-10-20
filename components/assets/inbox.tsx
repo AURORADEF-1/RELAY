@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import {date} from './workspace';
 import {assetRequest} from './request';
 import './workspace.css';
 type Item={id:string;machine_id:string;kind:string;title:string;detail:string;occurred_at:string;read_at:string|null;acknowledged_at:string|null;machine?:{machine_number:string;make:string;model:string}};
 const kindLabels:Record<string,string>={sign_watch:'Sign Watch',movement:'Movement',yard_arrival:'Returned',yard_departure:'Departure',fault:'Fault',not_checked_in:'Tracking',data_unavailable:'Data'};
-export function AssetInbox(){const [kind,setKind]=useState(''),[unread,setUnread]=useState(true),[rows,setRows]=useState<Item[]>([]),[unreadTotal,setUnreadTotal]=useState<number|null>(null),[next,setNext]=useState<number|null>(null),[before,setBefore]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[version,setVersion]=useState(0),[enabled,setEnabled]=useState(true),[offset,setOffset]=useState(0),[saving,setSaving]=useState<string|null>(null);
+export function AssetInbox(){const router=useRouter(),[assetQuery,setAssetQuery]=useState(''),[kind,setKind]=useState(''),[unread,setUnread]=useState(true),[rows,setRows]=useState<Item[]>([]),[unreadTotal,setUnreadTotal]=useState<number|null>(null),[next,setNext]=useState<number|null>(null),[before,setBefore]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[version,setVersion]=useState(0),[enabled,setEnabled]=useState(true),[offset,setOffset]=useState(0),[saving,setSaving]=useState<string|null>(null);
  useEffect(()=>{if(new URLSearchParams(window.location.search).get('kind')==='sign_watch')setKind('sign_watch');},[]);
  useEffect(()=>{const c=new AbortController();setBusy(true);setError('');if(offset===0)setRows([]);const params=new URLSearchParams({unread:String(unread),offset:String(offset)});if(kind)params.set('kind',kind);if(offset&&before)params.set('before',before);void assetRequest<{rows:Item[];next:number|null;before:string;enabled:boolean;unread:number}>(`/api/assets/inbox?${params}`,c.signal).then(d=>{if(c.signal.aborted)return;setRows(old=>offset?[...old,...d.rows]:d.rows);setUnreadTotal(d.unread);setNext(d.next);if(offset===0)setBefore(d.before);setEnabled(d.enabled);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setBusy(false);});return()=>c.abort();
  // The first page freezes the time boundary; subsequent pages retain it.
@@ -17,7 +18,7 @@ export function AssetInbox(){const [kind,setKind]=useState(''),[unread,setUnread
  return <section className="asset-workspace asset-inbox-workspace">
   <header className="asset-inbox-hero">
    <div><p className="asset-eyebrow">AssetCare+ · Fleet Intelligence</p><h1>Asset Alerts</h1><p>One place for fleet movements, reported faults and tracking exceptions.</p></div>
-   <Link className="asset-button" href="/assets">Search Assets</Link>
+   <form className="asset-inbox-search" role="search" onSubmit={e=>{e.preventDefault();const query=assetQuery.trim();if(query.length>=2)router.push(`/assets?q=${encodeURIComponent(query)}`);}}><label className="sr-only" htmlFor="alert-asset-search">Search assets</label><input id="alert-asset-search" type="search" value={assetQuery} onChange={e=>setAssetQuery(e.target.value)} placeholder="Search assets…" maxLength={100}/><button disabled={assetQuery.trim().length<2}>Search</button></form>
   </header>
   <div className="asset-inbox-toolbar">
    <div className="asset-inbox-count"><strong>{unreadTotal??'—'}</strong><span>total unread</span></div>
