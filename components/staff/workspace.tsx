@@ -148,24 +148,19 @@ export function StaffWorkspace({ preview }: { preview?: StaffData }) {
 
 function StaffPresenceLoading() {
   return (
-    <section className="staff-presence-loading" role="status" aria-live="polite" aria-label="Checking current yard positions">
-      <div className="staff-loading-scene" aria-hidden="true">
-        <div className="staff-loading-grid" />
-        <div className="staff-loading-boundary">
-          <span className="staff-loading-sweep" />
-          <i className="staff-loading-vehicle vehicle-one" />
-          <i className="staff-loading-vehicle vehicle-two" />
-          <i className="staff-loading-vehicle vehicle-three" />
-          <i className="staff-loading-vehicle vehicle-four" />
-          <b>YARD</b>
-        </div>
+    <section className="staff-loading-panel" role="status" aria-live="polite" aria-label="Checking current yard positions">
+      <div className="staff-loading-pin" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z"/><circle cx="12" cy="10" r="2.2"/></svg>
+        <span />
       </div>
-      <div className="staff-loading-copy">
-        <span>ASSETCARE+ LIVE PRESENCE</span>
-        <strong>Checking The Yard</strong>
-        <p>Comparing assigned staff vehicles with the latest GPS positions.</p>
-        <div className="staff-loading-progress"><i /></div>
-        <small>Connecting · Checking boundary · Confirming presence</small>
+      <div className="staff-loading-content">
+        <small>ASSETCARE+ LIVE YARD PRESENCE</small>
+        <strong>Checking Current Yard Positions</strong>
+        <p>Comparing assigned staff vehicles with the latest reported GPS locations.</p>
+        <div className="staff-loading-bar" aria-hidden="true"><span /></div>
+        <div className="staff-loading-status" aria-hidden="true">
+          <span>Connecting</span><span>Checking boundary</span><span>Confirming presence</span>
+        </div>
       </div>
     </section>
   );
