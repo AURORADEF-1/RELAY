@@ -106,11 +106,19 @@ export function isLikelyRequesterOfflineError(error: unknown, isOnline = true) {
   );
 }
 
-export async function loadRequesterOfflineDraft() {
-  const storage = getLocalStorage();
-  if (!storage) return null;
+export function requesterOfflineDraftStorageKey(userId: string) {
+  return `${REQUESTER_OFFLINE_DRAFT_STORAGE_PREFIX}${encodeURIComponent(userId)}`;
+}
 
-  const raw = storage.getItem(REQUESTER_OFFLINE_DRAFT_STORAGE_KEY);
+export async function loadRequesterOfflineDraft(userId: string) {
+  const storage = getLocalStorage();
+  if (!storage || !userId) return null;
+
+  // Version 1 used one device-wide key and could expose a previous user's draft
+  // on shared fitter devices. It cannot be assigned safely, so discard it.
+  storage.removeItem(LEGACY_REQUESTER_OFFLINE_DRAFT_STORAGE_KEY);
+
+  const raw = storage.getItem(requesterOfflineDraftStorageKey(userId));
   if (!raw) return null;
 
   try {
@@ -122,18 +130,19 @@ export async function loadRequesterOfflineDraft() {
   }
 }
 
-export async function saveRequesterOfflineDraft(draft: RequesterOfflineDraft) {
+export async function saveRequesterOfflineDraft(userId: string, draft: RequesterOfflineDraft) {
   const storage = getLocalStorage();
-  if (!storage) return;
+  if (!storage || !userId) return;
 
-  storage.setItem(REQUESTER_OFFLINE_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  storage.setItem(requesterOfflineDraftStorageKey(userId), JSON.stringify(draft));
 }
 
-export async function clearRequesterOfflineDraft() {
+export async function clearRequesterOfflineDraft(userId: string) {
   const storage = getLocalStorage();
   if (!storage) return;
 
-  storage.removeItem(REQUESTER_OFFLINE_DRAFT_STORAGE_KEY);
+  storage.removeItem(LEGACY_REQUESTER_OFFLINE_DRAFT_STORAGE_KEY);
+  if (userId) storage.removeItem(requesterOfflineDraftStorageKey(userId));
 }
 
 export async function listRequesterOfflineSubmissions() {
@@ -148,9 +157,18 @@ export async function listRequesterOfflineSubmissions() {
   });
 }
 
-export async function countRequesterOfflineSubmissions() {
+export function requesterOfflineSubmissionCount(
+  records: Pick<RequesterOfflineSubmissionRecord, "userId" | "phase">[],
+  userId: string,
+) {
+  return records.filter(
+    (record) => record.userId === userId && record.phase !== "failed",
+  ).length;
+}
+
+export async function countRequesterOfflineSubmissions(userId: string) {
   const records = await listRequesterOfflineSubmissions();
-  return records.filter((record) => record.phase !== "failed").length;
+  return requesterOfflineSubmissionCount(records, userId);
 }
 
 export async function upsertRequesterOfflineSubmission(
@@ -326,4 +344,5 @@ function getIndexedDB() {
   return window.indexedDB ?? null;
 }
 
-const REQUESTER_OFFLINE_DRAFT_STORAGE_KEY = "relay:requester-offline-draft:v1";
+const LEGACY_REQUESTER_OFFLINE_DRAFT_STORAGE_KEY = "relay:requester-offline-draft:v1";
+const REQUESTER_OFFLINE_DRAFT_STORAGE_PREFIX = "relay:requester-offline-draft:v2:";
