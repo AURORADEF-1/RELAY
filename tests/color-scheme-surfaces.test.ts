@@ -12,6 +12,7 @@ describe("scheme-aware feature surfaces", () => {
     expect(css).toContain(".fleet-roam-leaflet-popup .leaflet-popup-content-wrapper");
     expect(css).toContain("var(--scheme-sidebar-start)");
     expect(css).toContain("var(--scheme-sidebar-end)");
+    expect(css).toContain('.jcb-popup-button[href*="#photos"]{grid-column:1/-1}');
   });
 
   it("uses account palette tokens for asset and staff branding", () => {

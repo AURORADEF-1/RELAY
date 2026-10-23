@@ -31,3 +31,4 @@
 .jcb-map .fleet-roam-popup-facts dt,.jcb-map .fleet-roam-popup .fleet-roam-location-note{color:color-mix(in srgb,var(--brand-bright) 38%,white)}
 .jcb-map .fleet-roam-popup .fleet-popup-actions .jcb-popup-button{border-color:color-mix(in srgb,var(--brand-bright) 38%,transparent)!important;background:color-mix(in srgb,var(--scheme-sidebar-start) 62%,var(--scheme-sidebar-end))!important;color:#fff!important}
 .jcb-map .fleet-roam-popup .fleet-popup-actions .jcb-popup-button:first-child{background:linear-gradient(135deg,var(--scheme-sidebar-start),var(--brand-bright))!important}
+.jcb-map .fleet-roam-popup .fleet-popup-actions .jcb-popup-button[href*="#photos"]{grid-column:1/-1}
