@@ -255,6 +255,63 @@ html[data-theme="dark"][data-color-scheme="slate"] {
   --scheme-body-end: #0a0f12;
 }
 
+html[data-color-scheme="grey"] {
+  --brand-primary: #666666;
+  --brand-primary-strong: #484848;
+  --brand-bright: #858585;
+  --brand-ink: #292929;
+  --brand-mist: #f1f1f1;
+  --background: #f4f4f4;
+  --background-elevated: rgba(255, 255, 255, 0.88);
+  --background-panel: rgba(255, 255, 255, 0.96);
+  --background-panel-strong: #ffffff;
+  --background-muted: rgba(224, 224, 224, 0.78);
+  --background-field: rgba(248, 248, 248, 0.97);
+  --foreground: #303030;
+  --foreground-strong: #171717;
+  --foreground-muted: #5f5f5f;
+  --foreground-subtle: #757575;
+  --border: rgba(70, 70, 70, 0.15);
+  --border-strong: rgba(45, 45, 45, 0.25);
+  --accent-soft: rgba(102, 102, 102, 0.13);
+  --scheme-glow: rgba(115, 115, 115, 0.12);
+  --scheme-glow-secondary: rgba(82, 82, 82, 0.06);
+  --scheme-body-end: #e8e8e8;
+  --scheme-sidebar-start: #666666;
+  --scheme-sidebar-end: #292929;
+  --scheme-header: #5c5c5c;
+  --scheme-sidebar-glow: rgba(190, 190, 190, 0.48);
+}
+
+html[data-theme="dark"][data-color-scheme="grey"] {
+  --brand-primary: #b8b8b8;
+  --brand-primary-strong: #e0e0e0;
+  --brand-bright: #b8b8b8;
+  --brand-ink: #f0f0f0;
+  --brand-mist: #292929;
+  --background: #151515;
+  --background-elevated: rgba(35, 35, 35, 0.9);
+  --background-panel: rgba(40, 40, 40, 0.95);
+  --background-panel-strong: rgba(47, 47, 47, 0.98);
+  --background-muted: rgba(61, 61, 61, 0.88);
+  --background-field: rgba(43, 43, 43, 0.95);
+  --foreground: #ededed;
+  --foreground-strong: #ffffff;
+  --foreground-muted: #cccccc;
+  --foreground-subtle: #a3a3a3;
+  --border: rgba(190, 190, 190, 0.19);
+  --border-strong: rgba(224, 224, 224, 0.29);
+  --accent-foreground: #202020;
+  --accent-soft: rgba(184, 184, 184, 0.14);
+  --scheme-glow: rgba(184, 184, 184, 0.14);
+  --scheme-glow-secondary: rgba(128, 128, 128, 0.08);
+  --scheme-body-end: #0c0c0c;
+  --scheme-sidebar-start: #5d5d5d;
+  --scheme-sidebar-end: #242424;
+  --scheme-header: #505050;
+  --scheme-sidebar-glow: rgba(200, 200, 200, 0.42);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -4,6 +4,7 @@ export const RELAY_COLOR_SCHEMES = [
   { id: "plum", name: "Plum", description: "Aubergine navigation with violet highlights.", swatches: ["#7c4dcc", "#b993f5", "#42245f"] },
   { id: "ember", name: "Ember", description: "Warm copper accents over charcoal surfaces.", swatches: ["#c16a2b", "#eea25f", "#52311f"] },
   { id: "slate", name: "Slate", description: "A restrained graphite and steel-blue scheme.", swatches: ["#52738a", "#8db4ca", "#263b49"] },
+  { id: "grey", name: "Grey", description: "A completely neutral monochrome palette.", swatches: ["#666666", "#a3a3a3", "#292929"] },
 ] as const;
 
 export type RelayColorScheme = (typeof RELAY_COLOR_SCHEMES)[number]["id"];
