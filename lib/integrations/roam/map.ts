@@ -15,7 +15,7 @@ export function mergeRoamMap(tracked:LinkedJcbMachine[],hires:RoamHire[],now=Dat
   const candidates=tracked.filter(m=>(id&&m.relay?.id===id)||(key&&fleetKey(m.relay?.machine_number||m.equipmentId)===key));
   const match=candidates.length===1?candidates[0]:null;
   const delivery=h.delivery.location&&typeof h.delivery.location==='object'?h.delivery.location as Record<string,unknown>:{},site=coords(h.site.latitude,h.site.longitude),position=site??coords(delivery.lat,delivery.lng);
-  const metadata={id:h.id,reference:h.hire_reference,site:str(h.site.name)||str(h.site.address),locationType:(site?'site':'delivery') as 'site'|'delivery',fleet,...(position?{expectedPosition:position}:{})};
+  const metadata={id:h.id,reference:h.hire_reference,site:str(h.site.name)||str(h.site.address),customer:str(h.customer?.recorded_name)||str(h.customer?.name),driver:str(h.driver?.recorded_name)||str(h.driver?.name),status:h.status,locationType:(site?'site':'delivery') as 'site'|'delivery',fleet,...(position?{expectedPosition:position}:{})};
   if(match){
    // ROAM hire information enriches the provider record. It must not replace
    // AssetCare+/JCB/Trackunit/Takeuchi telemetry, even when that data is stale.
