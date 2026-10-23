@@ -51,7 +51,8 @@ export default function LiveLinkMap({machines,selectedPin,onSelect,onFullScreen,
     if(m.roamHire){
      const facts=document.createElement('dl');facts.className='fleet-roam-popup-facts';
      const addFact=(label:string,value:string,emphasis=false)=>{const row=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');term.textContent=label;detail.textContent=value||'Not supplied';if(emphasis)detail.className='fleet-roam-status';row.append(term,detail);facts.append(row);};
-     addFact('Customer',m.roamHire.customer);addFact('Hire status',m.roamHire.status==='on_site'?'On hire':m.roamHire.status==='scheduled'?'Scheduled':'Collected',true);addFact('Driver',m.roamHire.driver);addFact('Site',m.roamHire.site);popup.append(facts);
+     const dropOffTime=m.roamHire.dropOffAt&&Number.isFinite(Date.parse(m.roamHire.dropOffAt))?new Date(m.roamHire.dropOffAt).toLocaleString('en-GB',{timeZone:'Europe/London'}):'Not supplied';
+     addFact('Customer',m.roamHire.customer);addFact('Hire status',m.roamHire.status==='on_site'?'On hire':m.roamHire.status==='scheduled'?'Scheduled':'Collected',true);addFact('Driver',m.roamHire.driver);addFact('Site',m.roamHire.site);addFact('Drop-off',dropOffTime);addFact('Drop-off hours',m.roamHire.dropOffHours===null?'Not supplied':`${m.roamHire.dropOffHours.toLocaleString('en-GB')} h`);popup.append(facts);
      const locationNote=document.createElement('p');locationNote.className='fleet-roam-location-note';locationNote.textContent=`Recorded ${m.roamHire.locationType==='delivery'?'delivery':'site'} location · not live GPS · Hire ${m.roamHire.reference}`;popup.append(locationNote);
     }else{
      const time=document.createElement('p');time.textContent=`${old?'Not checked in — last known position. ':''}Last position: ${p.at?new Date(p.at).toLocaleString():'time unavailable'}`;popup.append(time);
@@ -59,6 +60,7 @@ export default function LiveLinkMap({machines,selectedPin,onSelect,onFullScreen,
     const button=document.createElement('button');button.type='button';button.textContent='View machine';button.className='jcb-popup-button';button.onclick=()=>select.current(machineKey(m));const actions=document.createElement('div');actions.className='fleet-popup-actions';popup.append(actions);actions.append(button);
     for(const view of locationViews(p)){const a=document.createElement('a');a.href=view.href;a.textContent=`${view.label} ↗`;a.target='_blank';a.rel='noopener noreferrer';a.className='jcb-popup-button';actions.append(a);}
     const href=partsRequestUrl(m);if(href){const a=document.createElement('a');a.href=href;a.textContent='Parts request';a.className='jcb-popup-button';actions.append(a);}
+    if(m.roamHire&&m.roamHire.photoCount>0){const a=document.createElement('a');a.href=`/fleet/hires/${encodeURIComponent(m.roamHire.id)}#photos`;a.textContent=`View photos (${m.roamHire.photoCount})`;a.className='jcb-popup-button';actions.append(a);}
     const showCompactPopup=!sidePanel||!!m.roamHire;
     if(showCompactPopup)marker.bindPopup(popup,{autoPan:false,maxWidth:340,minWidth:260,className:m.roamHire?'fleet-roam-leaflet-popup':''});marker.on('click',()=>select.current(machineKey(m)));
     if(labels){const label=document.createElement('span');label.textContent=name;marker.bindTooltip(label,{permanent:true,direction:'top'});}

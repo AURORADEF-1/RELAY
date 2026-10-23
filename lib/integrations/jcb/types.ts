@@ -20,7 +20,7 @@ export type LinkedJcbMachine = Pick<JcbMachine, "pin" | "equipmentId" | "model" 
   lastReportedAt?: string | null;
   nameOverride?: string;
   source?: "jcb" | "trackunit" | "takeuchi" | "assetcare" | "signwatch" | "roam";
-  roamHire?: {id:string;reference:string;site:string;customer:string;driver:string;status:'scheduled'|'on_site'|'collected';locationType:'site'|'delivery';fleet:string;expectedPosition?:{latitude:number;longitude:number}};
+  roamHire?: {id:string;reference:string;site:string;customer:string;driver:string;status:'scheduled'|'on_site'|'collected';dropOffAt:string|null;dropOffHours:number|null;photoCount:number;locationType:'site'|'delivery';fleet:string;expectedPosition?:{latitude:number;longitude:number}};
   roamMake?:string;
   hoursProvider?: "jcb" | "trackunit" | "takeuchi" | "assetcare";
   hoursReview?: {roam:number;provider:number;difference:number;readingAt:string};
