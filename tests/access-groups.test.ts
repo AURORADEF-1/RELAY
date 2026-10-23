@@ -55,6 +55,12 @@ describe("access groups", () => {
     expect(accessGroupHome("fitter")).toBe("/requests");
   });
 
+  it("lets every signed-in access group open personal settings", () => {
+    for (const group of ["admin", "front_counter", "parts", "workshop", "office", "transport", "fitter", "assetcare"] as const) {
+      expect(canAccessPath(group, "/settings")).toBe(true);
+    }
+  });
+
   it("keeps page-level checks aligned with the route matrix", () => {
     expect(canUsePage(false, "parts", "/console")).toBe(true);
     expect(canUsePage(false, "parts", "/admin")).toBe(true);

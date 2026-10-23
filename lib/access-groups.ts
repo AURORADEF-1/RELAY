@@ -73,7 +73,7 @@ const prefixGroupRoutes: Partial<Record<AccessGroupId, string[]>> = {
 
 export function canAccessPath(group: AccessGroupId, pathname: string) {
   if (group === "admin") return true;
-  if (pathname === "/" || pathname === "/login") return true;
+  if (pathname === "/" || pathname === "/login" || pathname === "/settings") return true;
   if (exactGroupRoutes[group]?.includes(pathname)) return true;
   return Boolean(prefixGroupRoutes[group]?.some((prefix) =>
     pathname === prefix || (prefix.endsWith("/") ? pathname.startsWith(prefix) : pathname.startsWith(`${prefix}/`)),

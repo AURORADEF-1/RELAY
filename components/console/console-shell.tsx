@@ -448,11 +448,11 @@ export function ConsoleShell({
   const visibleNavigation = navigation.filter(
     (item) => {
       if (isAssetCarePreview) {
-        return item.href === "/fleet";
+        return item.href === "/fleet" || item.href === "/settings";
       }
 
       if (effectiveIsFrontCounter) {
-        return item.frontCounterOnly;
+        return item.frontCounterOnly || item.href === "/settings";
       }
 
       if (
