@@ -11582,3 +11582,86 @@ html[data-theme="light"] .parts-control-page .parts-overdue-notice .aurora-butto
   background: #ffffff;
   color: #7c2d12;
 }
+
+/* Scheme-aware feature branding. These surfaces previously retained the
+   original Ocean colours after an account selected another palette. */
+.requester-dashboard-header,
+.nexus-fleet-lookup-brand,
+.workshop-damage-brand-hero,
+.workshop-tasks-brand-hero,
+.admin-control-page .relay-page-header,
+.relay-ai-header {
+  border-color: color-mix(in srgb, var(--brand-bright) 38%, transparent);
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--brand-bright) 24%, transparent), transparent 34%),
+    linear-gradient(118deg, var(--scheme-sidebar-end) 0%, var(--scheme-sidebar-start) 56%, var(--brand-bright) 100%);
+  box-shadow: 0 22px 52px -30px color-mix(in srgb, var(--scheme-sidebar-start) 76%, transparent);
+}
+
+.scan-brand-hero {
+  border-color: color-mix(in srgb, var(--brand-bright) 42%, transparent);
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--brand-bright) 28%, transparent), transparent 32%),
+    linear-gradient(118deg, var(--scheme-sidebar-end), var(--scheme-sidebar-start) 56%, var(--brand-bright));
+  box-shadow: 0 18px 38px color-mix(in srgb, var(--scheme-sidebar-start) 24%, transparent);
+}
+
+.scan-brand-action,
+.workshop-damage-brand-action,
+.workshop-tasks-brand-selected,
+.workshop-tasks-brand-action,
+.relay-ai-composer > button {
+  background: linear-gradient(135deg, var(--scheme-sidebar-start), var(--brand-primary)) !important;
+}
+
+.scan-brand-action:not(:disabled):hover,
+.workshop-damage-brand-action:not(:disabled):hover {
+  background: linear-gradient(135deg, var(--scheme-sidebar-end), var(--scheme-sidebar-start));
+}
+
+.scan-brand-kicker,
+.nexus-fleet-lookup-kicker,
+.workshop-secondary-page.workshop-damage-brand .workshop-damage-brand-hero .inline-flex,
+.workshop-tasks-brand-kicker,
+.admin-control-page .relay-page-header-copy::before,
+.relay-ai-heading p {
+  color: color-mix(in srgb, var(--brand-bright) 72%, white);
+}
+
+.workshop-tasks-brand-outline,
+.admin-access-brand .relay-section-heading,
+.admin-control-subnav,
+.relay-ai-status-bar {
+  border-color: var(--border-strong) !important;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand-primary) 12%, var(--background-panel)), color-mix(in srgb, var(--brand-bright) 7%, var(--background-panel))) !important;
+}
+
+.workshop-tasks-brand-outline,
+.admin-access-brand .relay-eyebrow,
+.admin-access-brand .relay-section-heading h2,
+.admin-access-brand table thead,
+.admin-control-subnav a:hover,
+.admin-control-subnav a:focus-visible,
+.relay-ai-status-bar,
+.relay-ai-suggestions > p {
+  color: var(--brand-primary-strong) !important;
+}
+
+.admin-access-brand table thead,
+.admin-access-brand table tbody tr:hover,
+.relay-ai-suggestions button,
+.relay-ai-message-avatar {
+  border-color: var(--border) !important;
+  background: color-mix(in srgb, var(--brand-primary) 9%, var(--background-panel)) !important;
+}
+
+.relay-ai-suggestions button:hover {
+  border-color: var(--brand-primary) !important;
+  background: color-mix(in srgb, var(--brand-primary) 16%, var(--background-panel)) !important;
+}
+
+.relay-ai-composer,
+.relay-ai-composer:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow: var(--ring), var(--shadow-soft);
+}

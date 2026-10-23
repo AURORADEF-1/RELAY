@@ -21,3 +21,13 @@
 
 /* Live heading marker: the arrow points in the provider-reported direction of travel. */
 .jcb-map-direction{display:grid;width:30px;height:30px;margin:3px;place-items:center;border:3px solid #fff;border-radius:50%;background:var(--fleet-colour,#147d75);box-shadow:0 1px 7px #0009;transform:rotate(var(--fleet-heading));transform-origin:center}.jcb-map-direction svg{display:block;width:21px;height:21px;overflow:visible;filter:drop-shadow(0 1px 1px #0007)}.jcb-map-direction path{fill:#fff;stroke:#073b50;stroke-width:.7;stroke-linejoin:round}.jcb-map-marker.has-heading{border:0;background:transparent}
+
+/* Map popups inherit the signed-in account palette. */
+.jcb-map .fleet-roam-leaflet-popup .leaflet-popup-content-wrapper{border-color:color-mix(in srgb,var(--brand-bright) 72%,transparent);background:linear-gradient(155deg,color-mix(in srgb,var(--scheme-sidebar-start) 62%,#101010) 0%,color-mix(in srgb,var(--scheme-sidebar-end) 72%,#050505) 100%);color:#fff;box-shadow:0 16px 42px color-mix(in srgb,var(--scheme-sidebar-end) 70%,transparent)}
+.jcb-map .fleet-roam-leaflet-popup .leaflet-popup-tip{background:color-mix(in srgb,var(--scheme-sidebar-end) 72%,#050505)}
+.jcb-map .fleet-roam-leaflet-popup .leaflet-popup-close-button{border-color:color-mix(in srgb,var(--brand-bright) 42%,transparent)!important;background:color-mix(in srgb,var(--scheme-sidebar-end) 82%,#000)!important;color:#fff!important}
+.jcb-map .fleet-roam-popup-kicker{color:color-mix(in srgb,var(--brand-bright) 78%,white)}
+.jcb-map .fleet-roam-popup-facts{border-color:color-mix(in srgb,var(--brand-bright) 28%,transparent)}
+.jcb-map .fleet-roam-popup-facts dt,.jcb-map .fleet-roam-popup .fleet-roam-location-note{color:color-mix(in srgb,var(--brand-bright) 38%,white)}
+.jcb-map .fleet-roam-popup .fleet-popup-actions .jcb-popup-button{border-color:color-mix(in srgb,var(--brand-bright) 38%,transparent)!important;background:color-mix(in srgb,var(--scheme-sidebar-start) 62%,var(--scheme-sidebar-end))!important;color:#fff!important}
+.jcb-map .fleet-roam-popup .fleet-popup-actions .jcb-popup-button:first-child{background:linear-gradient(135deg,var(--scheme-sidebar-start),var(--brand-bright))!important}

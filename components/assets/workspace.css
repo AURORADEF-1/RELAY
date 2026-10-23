@@ -38,3 +38,12 @@ html[data-theme="dark"] .asset-inbox-workspace,html[data-theme="dark"] .asset-in
 .asset-expected-map-marker span{display:block;width:28px;height:28px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#f2ae2e;box-shadow:0 3px 9px #0008;transform:rotate(-45deg)}.asset-expected-map-marker span:after{position:absolute;top:9px;left:9px;width:10px;height:10px;border-radius:50%;background:#073f55;content:""}
 .asset-inbox-toolbar{grid-template-columns:minmax(320px,1fr) auto;align-items:end;gap:24px}.asset-inbox-count{display:flex;min-width:190px;min-height:58px;align-items:center;gap:12px}.asset-inbox-count strong{grid-row:auto;color:#43c9e8;font-size:2.8rem;line-height:.9}.asset-inbox-count span{max-width:92px;line-height:1.15}
 @media(max-width:800px){.asset-inbox-toolbar{grid-template-columns:1fr}.asset-inbox-count{min-width:0}}
+
+/* Asset feature branding inherits the account colour scheme. */
+.asset-record-hero,.asset-inbox-hero{border-color:color-mix(in srgb,var(--brand-bright) 38%,transparent);background:linear-gradient(120deg,var(--scheme-sidebar-end) 0%,var(--scheme-sidebar-start) 58%,var(--brand-bright) 100%);box-shadow:0 26px 60px -34px color-mix(in srgb,var(--scheme-sidebar-start) 82%,transparent)}
+.asset-record-hero .asset-eyebrow,.asset-inbox-hero .asset-eyebrow,.asset-inbox-count strong,.asset-inbox-card-body h2 span{color:color-mix(in srgb,var(--brand-bright) 78%,white)}
+.asset-record-tabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--scheme-sidebar-start),var(--brand-bright));box-shadow:0 7px 18px color-mix(in srgb,var(--scheme-sidebar-start) 28%,transparent)}
+.asset-inbox-kind{background:color-mix(in srgb,var(--brand-primary) 18%,transparent);color:var(--brand-primary-strong)}
+.asset-inbox-new{background:var(--brand-bright);color:var(--accent-foreground)}
+.asset-inbox-guidance{border-left-color:var(--brand-bright)}
+.asset-inbox-card-body .asset-action-primary{border-color:var(--brand-primary);color:var(--brand-primary-strong)}
