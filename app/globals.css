@@ -34,6 +34,13 @@
   --scrollbar-thumb: rgba(7, 95, 150, 0.3);
   --scrollbar-thumb-hover: rgba(7, 95, 150, 0.48);
   --scrollbar-track: rgba(255, 255, 255, 0.14);
+  --scheme-glow: rgba(39, 166, 221, 0.14);
+  --scheme-glow-secondary: rgba(53, 181, 233, 0.08);
+  --scheme-body-end: #e7f3f8;
+  --scheme-sidebar-start: #087fc4;
+  --scheme-sidebar-end: #075f96;
+  --scheme-header: #2aa4d8;
+  --scheme-sidebar-glow: rgba(72, 195, 239, 0.68);
 }
 
 html[data-theme="dark"] {
@@ -71,6 +78,181 @@ html[data-theme="dark"] {
   --scrollbar-thumb: rgba(15, 18, 24, 0.78);
   --scrollbar-thumb-hover: rgba(9, 12, 18, 0.92);
   --scrollbar-track: rgba(255, 255, 255, 0.035);
+  --scheme-glow: rgba(39, 166, 221, 0.22);
+  --scheme-glow-secondary: rgba(53, 181, 233, 0.09);
+  --scheme-body-end: #030f17;
+  --scheme-sidebar-start: #087fc4;
+  --scheme-sidebar-end: #075f96;
+  --scheme-header: #167fae;
+  --scheme-sidebar-glow: rgba(72, 195, 239, 0.68);
+}
+
+html[data-color-scheme="forest"] {
+  --brand-primary: #17865c;
+  --brand-primary-strong: #0e6645;
+  --brand-bright: #34b985;
+  --brand-ink: #123d32;
+  --brand-mist: #e9f7f1;
+  --border: rgba(23, 134, 92, 0.15);
+  --border-strong: rgba(14, 102, 69, 0.26);
+  --accent-soft: rgba(52, 185, 133, 0.13);
+  --scheme-glow: rgba(52, 185, 133, 0.14);
+  --scheme-glow-secondary: rgba(23, 134, 92, 0.08);
+  --scheme-body-end: #e7f4ee;
+  --scheme-sidebar-start: #17865c;
+  --scheme-sidebar-end: #123d32;
+  --scheme-header: #218765;
+  --scheme-sidebar-glow: rgba(69, 198, 146, 0.62);
+}
+
+html[data-theme="dark"][data-color-scheme="forest"] {
+  --brand-primary: #45c692;
+  --brand-primary-strong: #8de0bd;
+  --brand-bright: #45c692;
+  --brand-ink: #dcf8ed;
+  --brand-mist: #102f28;
+  --background: #071813;
+  --background-elevated: rgba(10, 38, 30, 0.9);
+  --background-panel: rgba(10, 43, 34, 0.95);
+  --background-panel-strong: rgba(12, 50, 39, 0.98);
+  --background-muted: rgba(18, 66, 51, 0.88);
+  --background-field: rgba(12, 48, 38, 0.95);
+  --foreground: #e8f8f2;
+  --foreground-strong: #f5fcf9;
+  --foreground-muted: #b2d8c9;
+  --foreground-subtle: #88b9a6;
+  --border: rgba(85, 202, 157, 0.19);
+  --border-strong: rgba(141, 224, 189, 0.3);
+  --accent-foreground: #06271d;
+  --scheme-glow: rgba(69, 198, 146, 0.2);
+  --scheme-glow-secondary: rgba(31, 137, 96, 0.1);
+  --scheme-body-end: #04100d;
+}
+
+html[data-color-scheme="plum"] {
+  --brand-primary: #7c4dcc;
+  --brand-primary-strong: #6034a7;
+  --brand-bright: #9b72df;
+  --brand-ink: #42245f;
+  --brand-mist: #f3edfc;
+  --border: rgba(124, 77, 204, 0.15);
+  --border-strong: rgba(96, 52, 167, 0.25);
+  --accent-soft: rgba(155, 114, 223, 0.13);
+  --scheme-glow: rgba(155, 114, 223, 0.14);
+  --scheme-glow-secondary: rgba(124, 77, 204, 0.08);
+  --scheme-body-end: #f1ebf8;
+  --scheme-sidebar-start: #7c4dcc;
+  --scheme-sidebar-end: #42245f;
+  --scheme-header: #7550ad;
+  --scheme-sidebar-glow: rgba(185, 147, 245, 0.58);
+}
+
+html[data-theme="dark"][data-color-scheme="plum"] {
+  --brand-primary: #b993f5;
+  --brand-primary-strong: #d8c0fb;
+  --brand-bright: #b993f5;
+  --brand-ink: #f1e9fd;
+  --brand-mist: #291c39;
+  --background: #160f1e;
+  --background-elevated: rgba(35, 23, 49, 0.9);
+  --background-panel: rgba(40, 26, 56, 0.95);
+  --background-panel-strong: rgba(47, 31, 65, 0.98);
+  --background-muted: rgba(62, 40, 84, 0.88);
+  --background-field: rgba(44, 29, 61, 0.95);
+  --foreground: #f2ecfa;
+  --foreground-strong: #fcf9ff;
+  --foreground-muted: #d2c0e5;
+  --foreground-subtle: #ac93c3;
+  --border: rgba(185, 147, 245, 0.19);
+  --border-strong: rgba(216, 192, 251, 0.3);
+  --accent-foreground: #28143f;
+  --scheme-glow: rgba(185, 147, 245, 0.19);
+  --scheme-glow-secondary: rgba(124, 77, 204, 0.11);
+  --scheme-body-end: #0e0914;
+}
+
+html[data-color-scheme="ember"] {
+  --brand-primary: #c16a2b;
+  --brand-primary-strong: #985021;
+  --brand-bright: #db8748;
+  --brand-ink: #52311f;
+  --brand-mist: #fcf0e7;
+  --border: rgba(193, 106, 43, 0.16);
+  --border-strong: rgba(152, 80, 33, 0.27);
+  --accent-soft: rgba(219, 135, 72, 0.14);
+  --scheme-glow: rgba(219, 135, 72, 0.14);
+  --scheme-glow-secondary: rgba(193, 106, 43, 0.08);
+  --scheme-body-end: #f7eee8;
+  --scheme-sidebar-start: #b45f28;
+  --scheme-sidebar-end: #52311f;
+  --scheme-header: #ad622f;
+  --scheme-sidebar-glow: rgba(238, 162, 95, 0.58);
+}
+
+html[data-theme="dark"][data-color-scheme="ember"] {
+  --brand-primary: #eea25f;
+  --brand-primary-strong: #f7c89c;
+  --brand-bright: #eea25f;
+  --brand-ink: #fbeee3;
+  --brand-mist: #33241b;
+  --background: #19120e;
+  --background-elevated: rgba(43, 30, 22, 0.9);
+  --background-panel: rgba(49, 34, 25, 0.95);
+  --background-panel-strong: rgba(57, 39, 28, 0.98);
+  --background-muted: rgba(74, 49, 34, 0.88);
+  --background-field: rgba(52, 36, 26, 0.95);
+  --foreground: #faf1e9;
+  --foreground-strong: #fffaf6;
+  --foreground-muted: #dfc4b0;
+  --foreground-subtle: #b9977e;
+  --border: rgba(238, 162, 95, 0.2);
+  --border-strong: rgba(247, 200, 156, 0.31);
+  --accent-foreground: #351c0c;
+  --scheme-glow: rgba(238, 162, 95, 0.19);
+  --scheme-glow-secondary: rgba(193, 106, 43, 0.11);
+  --scheme-body-end: #100b08;
+}
+
+html[data-color-scheme="slate"] {
+  --brand-primary: #52738a;
+  --brand-primary-strong: #3b596d;
+  --brand-bright: #7196ad;
+  --brand-ink: #263b49;
+  --brand-mist: #edf3f6;
+  --border: rgba(82, 115, 138, 0.16);
+  --border-strong: rgba(59, 89, 109, 0.26);
+  --accent-soft: rgba(113, 150, 173, 0.14);
+  --scheme-glow: rgba(113, 150, 173, 0.14);
+  --scheme-glow-secondary: rgba(82, 115, 138, 0.08);
+  --scheme-body-end: #e9f0f3;
+  --scheme-sidebar-start: #52738a;
+  --scheme-sidebar-end: #263b49;
+  --scheme-header: #587b91;
+  --scheme-sidebar-glow: rgba(141, 180, 202, 0.58);
+}
+
+html[data-theme="dark"][data-color-scheme="slate"] {
+  --brand-primary: #8db4ca;
+  --brand-primary-strong: #bdd4e1;
+  --brand-bright: #8db4ca;
+  --brand-ink: #edf6fa;
+  --brand-mist: #1d2c35;
+  --background: #10171c;
+  --background-elevated: rgba(27, 39, 47, 0.9);
+  --background-panel: rgba(30, 44, 53, 0.95);
+  --background-panel-strong: rgba(35, 51, 61, 0.98);
+  --background-muted: rgba(45, 64, 76, 0.88);
+  --background-field: rgba(33, 48, 57, 0.95);
+  --foreground: #edf4f7;
+  --foreground-strong: #fbfdfe;
+  --foreground-muted: #c0d1da;
+  --foreground-subtle: #95abb7;
+  --border: rgba(141, 180, 202, 0.2);
+  --border-strong: rgba(189, 212, 225, 0.3);
+  --accent-foreground: #162a35;
+  --scheme-glow: rgba(141, 180, 202, 0.18);
+  --scheme-glow-secondary: rgba(82, 115, 138, 0.1);
+  --scheme-body-end: #0a0f12;
 }
 
 @theme inline {
@@ -100,8 +282,8 @@ body {
   min-width: 0;
   min-height: 100vh;
   background:
-    radial-gradient(circle at top left, rgba(39, 166, 221, 0.14) 0%, rgba(242, 248, 251, 0) 34%),
-    linear-gradient(180deg, #f8fcfe 0%, #eef8fc 48%, #e7f3f8 100%);
+    radial-gradient(circle at top left, var(--scheme-glow) 0%, transparent 34%),
+    linear-gradient(180deg, color-mix(in srgb, white 92%, var(--brand-mist)) 0%, var(--background) 48%, var(--scheme-body-end) 100%);
   color: var(--foreground);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
@@ -136,9 +318,9 @@ body {
 
 html[data-theme="dark"] body {
   background:
-    radial-gradient(circle at top left, rgba(39, 166, 221, 0.22) 0%, rgba(4, 19, 29, 0) 30%),
-    radial-gradient(circle at top right, rgba(53, 181, 233, 0.09) 0%, rgba(4, 19, 29, 0) 24%),
-    linear-gradient(180deg, #061b28 0%, #04131d 46%, #030f17 100%);
+    radial-gradient(circle at top left, var(--scheme-glow) 0%, transparent 30%),
+    radial-gradient(circle at top right, var(--scheme-glow-secondary) 0%, transparent 24%),
+    linear-gradient(180deg, color-mix(in srgb, var(--background) 82%, var(--brand-primary)) 0%, var(--background) 46%, var(--scheme-body-end) 100%);
 }
 
 body::before {
@@ -10864,6 +11046,58 @@ html[data-theme="dark"] .workshop-map-status-quote { color: #d8b4fe; }
 .yard-movement-panel > p {
   font-size: 0.85rem;
   line-height: 1.5;
+}
+
+/* Account colour schemes deliberately cover the app chrome as well as the
+   content tokens, so changing a palette never leaves a blue sidebar behind. */
+.console-sidebar {
+  background:
+    radial-gradient(circle at 20% 0%, var(--scheme-sidebar-glow), transparent 30%),
+    linear-gradient(180deg, var(--scheme-sidebar-start) 0%, var(--scheme-sidebar-end) 100%);
+  box-shadow: 12px 0 36px -28px color-mix(in srgb, var(--scheme-sidebar-end) 78%, transparent);
+}
+
+.console-sidebar-brand,
+.console-command-bar {
+  background: var(--scheme-header);
+}
+
+.theme-settings-card {
+  border-color: var(--border) !important;
+  background: var(--background-muted) !important;
+}
+
+.theme-palette-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: 2.25rem;
+  margin-top: 0.8rem;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.65rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.theme-palette-preview span {
+  display: block;
+}
+
+html[data-theme="dark"] .console-content-settings .border-slate-200,
+html[data-theme="dark"] .console-content-settings .border-slate-300 {
+  border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] .console-content-settings .bg-white\/90,
+html[data-theme="dark"] .console-content-settings .bg-white,
+html[data-theme="dark"] .console-content-settings .bg-slate-50 {
+  background: var(--background-panel-strong) !important;
+}
+
+html[data-theme="dark"] .console-content-settings .text-slate-900,
+html[data-theme="dark"] .console-content-settings .text-slate-700,
+html[data-theme="dark"] .console-content-settings .text-slate-600,
+html[data-theme="dark"] .console-content-settings .text-slate-500 {
+  color: var(--foreground) !important;
 }
 
 /* AssetCare+ treatment for the workshop damage intake workflow. */
