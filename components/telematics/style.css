@@ -195,7 +195,9 @@
 .fleet-map-shell .fleet-location-views .jcb-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
 .fleet-map-shell .fleet-location-views .jcb-button{display:flex;min-height:34px;align-items:center;justify-content:space-between;margin:0;padding:6px 9px;border-radius:7px;background:var(--background-panel-strong);font-size:.68rem}
 .fleet-map-shell .fleet-location-views .jcb-sync{margin:7px 0 0;color:var(--foreground-subtle);font-size:.61rem;line-height:1.5}
-.fleet-map-shell .fleet-detail-location section[aria-label="Travel status"]{margin:0;padding:0;border-bottom:0}
+.fleet-map-shell .fleet-detail-location section[aria-label="Travel status"]{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin:5px 0 10px;padding:0 0 10px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none}
+.fleet-map-shell .fleet-detail-location section[aria-label="Travel status"]>p:last-of-type{grid-column:1;grid-row:auto;min-width:0;margin:0;font-size:.74rem;line-height:1.35;overflow-wrap:anywhere}
+.fleet-map-shell .fleet-detail-location section[aria-label="Travel status"]>small{grid-column:1;min-width:0;font-size:.61rem;line-height:1.45;overflow-wrap:anywhere}
 .fleet-map-shell .asset-share{grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .fleet-map-shell .asset-share>header{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-items:start}
 .fleet-map-shell .asset-share h3{margin:0;padding:0;border:0;font-size:.72rem}
