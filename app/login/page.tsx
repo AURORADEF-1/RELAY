@@ -124,7 +124,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="mx-auto w-full space-y-4 sm:space-y-5">
             <label className="block text-sm font-medium text-white/82">
-              Username or email
+              Username or Email
               <input
                 type="text"
                 value={identifier}
