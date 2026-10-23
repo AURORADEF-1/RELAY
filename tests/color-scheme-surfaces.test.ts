@@ -30,4 +30,13 @@ describe("scheme-aware feature surfaces", () => {
     expect(css).toContain(".admin-control-page .relay-page-header,");
     expect(css).toContain(".relay-ai-header {");
   });
+
+  it("keeps dark fleet cards on the selected account palette", () => {
+    const css = source("components/assets/fleet-status.css");
+    expect(css).toContain(
+      '[data-theme="dark"] .jcb-machine[class*="fleet-card-"]{background:var(--background-panel-strong);color:var(--foreground)}',
+    );
+    expect(css).not.toContain("background:#17212c");
+    expect(css).not.toContain("outline:3px solid #0e7490");
+  });
 });
