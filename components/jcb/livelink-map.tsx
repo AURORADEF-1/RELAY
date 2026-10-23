@@ -45,12 +45,14 @@ export default function LiveLinkMap({machines,selectedPin,onSelect,onFullScreen,
     const markerShape=heading===null?`<span class="jcb-map-dot" style="background:${colour}"></span>`:`<span class="jcb-map-direction" style="--fleet-heading:${heading.toFixed(1)}deg;--fleet-colour:${colour}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21 12 17 4 21Z"/></svg></span>`;
     const icon=L.divIcon({className:`jcb-map-marker${heading===null?'':' has-heading'}${isFlagged?' fleet-is-flagged':''}`,html:`${markerShape}${isFlagged?'<span class="fleet-map-flag" aria-hidden="true">⚑</span>':''}`,iconSize:[36,36],iconAnchor:[18,18]});
     const marker=L.marker([p.latitude,p.longitude],{icon,zIndexOffset:isFlagged?1000:0,title:`${name}${isFlagged?' · Flagged':''}${transit?' · In transit':''}${heading===null?'':` · Heading ${Math.round(heading)}°`} · ${old?'Not checked in':positionAge(p.at)}`}).addTo(group);
-    const popup=document.createElement('div');popup.className=`fleet-compact-popup${m.roamHire?' fleet-roam-popup':''}`;const title=document.createElement('strong');title.textContent=`${isFlagged?'⚑ Flagged · ':''}${name} · ${machineBrand(m)} ${m.model}${transit?' · In transit':''}`;popup.append(title);
+    const popup=document.createElement('div');popup.className=`fleet-compact-popup${m.roamHire?' fleet-roam-popup':''}`;
+    if(m.roamHire){const kicker=document.createElement('span');kicker.className='fleet-roam-popup-kicker';kicker.textContent='AssetCare+ · ROAM Hire';popup.append(kicker);}
+    const title=document.createElement('strong');title.textContent=`${isFlagged?'⚑ Flagged · ':''}${name} · ${machineBrand(m)} ${m.model}${transit?' · In transit':''}`;popup.append(title);
     if(m.roamHire){
      const facts=document.createElement('dl');facts.className='fleet-roam-popup-facts';
-     const addFact=(label:string,value:string)=>{const row=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');term.textContent=label;detail.textContent=value||'Not supplied';row.append(term,detail);facts.append(row);};
-     addFact('Customer',m.roamHire.customer);addFact('Hire status',m.roamHire.status==='on_site'?'On hire':m.roamHire.status==='scheduled'?'Scheduled':'Collected');addFact('Driver',m.roamHire.driver);addFact('Site',m.roamHire.site);popup.append(facts);
-     const locationNote=document.createElement('p');locationNote.textContent=`ROAM ${m.roamHire.locationType==='delivery'?'delivery':'site'} location · not live GPS`;popup.append(locationNote);
+     const addFact=(label:string,value:string,emphasis=false)=>{const row=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');term.textContent=label;detail.textContent=value||'Not supplied';if(emphasis)detail.className='fleet-roam-status';row.append(term,detail);facts.append(row);};
+     addFact('Customer',m.roamHire.customer);addFact('Hire status',m.roamHire.status==='on_site'?'On hire':m.roamHire.status==='scheduled'?'Scheduled':'Collected',true);addFact('Driver',m.roamHire.driver);addFact('Site',m.roamHire.site);popup.append(facts);
+     const locationNote=document.createElement('p');locationNote.className='fleet-roam-location-note';locationNote.textContent=`Recorded ${m.roamHire.locationType==='delivery'?'delivery':'site'} location · not live GPS · Hire ${m.roamHire.reference}`;popup.append(locationNote);
     }else{
      const time=document.createElement('p');time.textContent=`${old?'Not checked in — last known position. ':''}Last position: ${p.at?new Date(p.at).toLocaleString():'time unavailable'}`;popup.append(time);
     }
@@ -58,7 +60,7 @@ export default function LiveLinkMap({machines,selectedPin,onSelect,onFullScreen,
     for(const view of locationViews(p)){const a=document.createElement('a');a.href=view.href;a.textContent=`${view.label} ↗`;a.target='_blank';a.rel='noopener noreferrer';a.className='jcb-popup-button';actions.append(a);}
     const href=partsRequestUrl(m);if(href){const a=document.createElement('a');a.href=href;a.textContent='Parts request';a.className='jcb-popup-button';actions.append(a);}
     const showCompactPopup=!sidePanel||!!m.roamHire;
-    if(showCompactPopup)marker.bindPopup(popup,{autoPan:false,maxWidth:320,minWidth:240});marker.on('click',()=>select.current(machineKey(m)));
+    if(showCompactPopup)marker.bindPopup(popup,{autoPan:false,maxWidth:340,minWidth:260,className:m.roamHire?'fleet-roam-leaflet-popup':''});marker.on('click',()=>select.current(machineKey(m)));
     if(labels){const label=document.createElement('span');label.textContent=name;marker.bindTooltip(label,{permanent:true,direction:'top'});}
     if(showCompactPopup&&openSelection&&machineKey(m)===selectedPin){openSelection=false;marker.openPopup();}
    }
