@@ -1481,16 +1481,16 @@ select:focus-visible {
 }
 
 .console-nav-item-active {
-  border-color: rgba(255, 255, 255, 0.78);
-  background: #ffffff;
-  color: var(--brand-primary-strong);
+  border-color: rgba(255, 255, 255, 0.48);
+  background: color-mix(in srgb, var(--scheme-sidebar-end) 82%, #000000);
+  color: #ffffff;
   box-shadow: 0 12px 30px -20px rgba(2, 36, 56, 0.9);
 }
 
 .console-nav-item-active:hover {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: var(--brand-primary-strong);
+  border-color: rgba(255, 255, 255, 0.68);
+  background: color-mix(in srgb, var(--scheme-sidebar-end) 72%, #000000);
+  color: #ffffff;
 }
 
 .console-nav-icon {
@@ -1517,8 +1517,8 @@ select:focus-visible {
 }
 
 .console-nav-category-active:not(:hover) {
-  border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.4);
+  background: color-mix(in srgb, var(--scheme-sidebar-end) 68%, transparent);
   color: #ffffff;
 }
 
@@ -1579,9 +1579,9 @@ select:focus-visible {
 
 .console-nav-tab-active,
 .console-nav-tab-active:hover {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: var(--brand-primary-strong);
+  border-color: rgba(255, 255, 255, 0.52);
+  background: color-mix(in srgb, var(--scheme-sidebar-end) 82%, #000000);
+  color: #ffffff;
   box-shadow: 0 8px 20px -14px rgba(2, 36, 56, 0.9);
 }
 
