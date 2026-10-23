@@ -27,6 +27,7 @@ const FleetMap=dynamic(()=>import("@/components/jcb/livelink-map"),{ssr:false,lo
 type Source={provider:string;available:boolean;count:number;checkedAt:string|null;stale:boolean};
 type Fleet={groupError?:boolean;machines:LinkedJcbMachine[];admin:boolean;accessGroup?:string|null;canRenameOrAssignCostCentre?:boolean;canViewReports?:boolean;canViewNonShared?:boolean;checkedAt?:string;stale?:boolean;sources?:Source[];assetcareStatus?:{last_attempt_at:string|null;last_ack_at:string|null;last_error:string|null;last_cycle?:{drained:boolean;latestReceivedAt?:string|null;batches:number;records:number}}|null};
 type Details={machine:LinkedJcbMachine;faults:JcbFault[];checkedAt:string;faultError?:boolean;telemetryError?:boolean;telemetry?:Telemetry[]};
+const LIVE_FLEET_REFRESH_MS=30_000;
 async function api<T>(provider:string,path:string,signal?:AbortSignal,body?:unknown):Promise<T>{
  const token=await getSupabaseAccessToken();if(!token)throw new Error('Sign in to view fleet tracking.');
  const endpoint=`/api/integrations/${provider}/${path}`;
@@ -68,7 +69,7 @@ function CostCentreAssignment({machine,onSaved}:{machine:LinkedJcbMachine;onSave
  return <div className="fleet-cost-centre" onClick={e=>e.stopPropagation()}><select aria-label={`Cost centre for ${machine.equipmentId}`} value={costCentre} onChange={e=>setCostCentre(e.target.value)}><option value="">Choose cost centre</option>{costCentres.map(option=><option key={option}>{option}</option>)}</select><button type="button" disabled={!costCentre||saving} onClick={()=>void save()}>{saving?'Saving…':'Save'}</button>{error&&<small role="alert">{error}</small>}</div>;
 }
 export function TrackingWorkspace({combined=false,request=api,provider="trackunit"}:{combined?:boolean;request?:typeof api;provider?:"trackunit"|"takeuchi"}){
- const [fleet,setFleet]=useState<Fleet|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[version,setVersion]=useState(0);
+ const [fleet,setFleet]=useState<Fleet|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[version,setVersion]=useState(0),[fleetRefresh,setFleetRefresh]=useState(0);
  const [previewAccessGroup,setPreviewAccessGroup]=useState<string|null>(null);
  const [query,setQuery]=useState(''),[view,setView]=useState(combined?'split':'map'),[selected,setSelected]=useState<string|null>(null);
  const [details,setDetails]=useState<{key:string;data:Details}|null>(null),[detailError,setDetailError]=useState('');
@@ -106,7 +107,14 @@ export function TrackingWorkspace({combined=false,request=api,provider="trackuni
   return()=>{document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',keydown);trigger?.focus();};
  },[fullScreen,combined]);
  const statuses=useFleetStatuses(`${combined}:${provider}:${version}`,!!fleet&&(!combined||fleet.admin));
- useEffect(()=>{const c=new AbortController();setLoading(true);setError('');void request<Fleet>(combined?'combined':provider,'fleet',c.signal).then(d=>{if(!c.signal.aborted)setFleet(d);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setLoading(false);});return()=>c.abort();},[combined,provider,version,request]);
+ useEffect(()=>{const c=new AbortController();setLoading(true);setError('');void request<Fleet>(combined?'combined':provider,'fleet',c.signal).then(d=>{if(!c.signal.aborted)setFleet(d);}).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setLoading(false);});return()=>c.abort();},[combined,provider,version,fleetRefresh,request]);
+ useEffect(()=>{
+  let timer:number|undefined;
+  const schedule=()=>{if(timer!==undefined)window.clearInterval(timer);if(document.visibilityState==='visible')timer=window.setInterval(()=>setFleetRefresh(value=>value+1),LIVE_FLEET_REFRESH_MS);};
+  const resume=()=>{if(document.visibilityState==='visible'){setFleetRefresh(value=>value+1);schedule();}else if(timer!==undefined){window.clearInterval(timer);timer=undefined;}};
+  schedule();document.addEventListener('visibilitychange',resume);window.addEventListener('online',resume);
+  return()=>{if(timer!==undefined)window.clearInterval(timer);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',resume);};
+ },[]);
  const flagState=useAssetFlags(!!fleet);
  const allMachines=useMemo(()=>fleet?.machines??[],[fleet]);
  useEffect(()=>{const shell=mapShell.current;if(!shell)return;const context=document.createElement('canvas').getContext('2d');let titleWidth=0;if(context){const rootSize=Number.parseFloat(getComputedStyle(document.documentElement).fontSize)||16;context.font=`700 ${rootSize*.74}px ${getComputedStyle(shell).fontFamily}`;for(const machine of allMachines)titleWidth=Math.max(titleWidth,context.measureText(machineTitle(machine)).width);}const width=Math.min(420,Math.max(300,Math.ceil(titleWidth+64)));shell.style.setProperty('--fleet-register-width',`${width}px`);},[allMachines]);
