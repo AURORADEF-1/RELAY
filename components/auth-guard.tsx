@@ -11,6 +11,7 @@ import {
 } from "@/lib/profile-access";
 import { getSupabaseClient } from "@/lib/supabase";
 import { accessGroupHome, canAccessPath } from "@/lib/access-groups";
+import { isAuthSessionError, loginRedirectPath } from "@/lib/auth-session-error";
 import "./auth-guard.css";
 
 export function AuthGuard({
@@ -27,6 +28,18 @@ export function AuthGuard({
 
   useEffect(() => {
     let isMounted = true;
+
+    async function returnToLogin(reason?: "daily" | "expired") {
+      const supabase = getSupabaseClient();
+      try {
+        await supabase?.auth.signOut({ scope: "local" });
+      } catch {
+        // A missing server session is already signed out; continue to login.
+      }
+      clearCurrentUserWithRoleCache();
+      const requestedPath = `${window.location.pathname}${window.location.search}`;
+      window.location.replace(loginRedirectPath(requestedPath, reason));
+    }
 
     async function checkSession() {
       if (isLocalDemoMode) {
@@ -57,15 +70,18 @@ export function AuthGuard({
         }
 
         if (!user) {
-          clearCurrentUserWithRoleCache();
-          router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+          await returnToLogin("expired");
           return;
         }
 
         if (isAccountDisabled || isSessionExpired) {
-          await supabase.auth.signOut();
-          clearCurrentUserWithRoleCache();
-          router.replace(`/login?next=${encodeURIComponent(pathname)}&reason=${isAccountDisabled ? "disabled" : "daily"}`);
+          if (isAccountDisabled) {
+            await supabase.auth.signOut({ scope: "local" });
+            clearCurrentUserWithRoleCache();
+            window.location.replace(`/login?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}&reason=disabled`);
+          } else {
+            await returnToLogin("daily");
+          }
           return;
         }
 
@@ -108,6 +124,11 @@ export function AuthGuard({
         setIsChecking(false);
       } catch (error) {
         if (!isMounted) {
+          return;
+        }
+
+        if (isAuthSessionError(error)) {
+          await returnToLogin("expired");
           return;
         }
 
