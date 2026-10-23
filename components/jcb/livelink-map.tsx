@@ -57,11 +57,11 @@ export default function LiveLinkMap({machines,selectedPin,onSelect,onFullScreen,
     }else{
      const time=document.createElement('p');time.textContent=`${old?'Not checked in — last known position. ':''}Last position: ${p.at?new Date(p.at).toLocaleString():'time unavailable'}`;popup.append(time);
     }
-    const button=document.createElement('button');button.type='button';button.textContent='View machine';button.className='jcb-popup-button';button.onclick=()=>select.current(machineKey(m));const actions=document.createElement('div');actions.className='fleet-popup-actions';popup.append(actions);actions.append(button);
+    const button=document.createElement('button');button.type='button';button.textContent='View Machine';button.className='jcb-popup-button';button.onclick=()=>select.current(machineKey(m));const actions=document.createElement('div');actions.className='fleet-popup-actions';popup.append(actions);actions.append(button);
     if(m.roamHire){const a=document.createElement('a');a.href=`https://www.google.com/maps/dir/?${new URLSearchParams({api:'1',destination:`${p.latitude},${p.longitude}`})}`;a.textContent='Directions ↗';a.target='_blank';a.rel='noopener noreferrer';a.className='jcb-popup-button';actions.append(a);}
     else for(const view of locationViews(p)){const a=document.createElement('a');a.href=view.href;a.textContent=`${view.label} ↗`;a.target='_blank';a.rel='noopener noreferrer';a.className='jcb-popup-button';actions.append(a);}
-    const href=partsRequestUrl(m);if(href){const a=document.createElement('a');a.href=href;a.textContent='Parts request';a.className='jcb-popup-button';actions.append(a);}
-    if(m.roamHire&&m.roamHire.photoCount>0){const a=document.createElement('a');a.href=`/fleet/hires/${encodeURIComponent(m.roamHire.id)}#photos`;a.textContent=`View photos (${m.roamHire.photoCount})`;a.className='jcb-popup-button';actions.append(a);}
+    const href=partsRequestUrl(m);if(href){const a=document.createElement('a');a.href=href;a.textContent='Parts Request';a.className='jcb-popup-button';actions.append(a);}
+    if(m.roamHire&&m.roamHire.photoCount>0){const a=document.createElement('a');a.href=`/fleet/hires/${encodeURIComponent(m.roamHire.id)}#photos`;a.textContent=`View Photos (${m.roamHire.photoCount})`;a.className='jcb-popup-button';actions.append(a);}
     const showCompactPopup=!sidePanel||!!m.roamHire;
     if(showCompactPopup)marker.bindPopup(popup,{autoPan:false,maxWidth:340,minWidth:260,className:m.roamHire?'fleet-roam-leaflet-popup':''});marker.on('click',()=>select.current(machineKey(m)));
     if(labels){const label=document.createElement('span');label.textContent=name;marker.bindTooltip(label,{permanent:true,direction:'top'});}
