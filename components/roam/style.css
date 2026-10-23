@@ -43,7 +43,12 @@
 .roam-info dd{margin:0;color:var(--foreground-strong);font-size:.74rem;font-weight:620;line-height:1.45}
 .roam-details>p:last-child{grid-column:1/-1;margin:0;border-left:3px solid var(--brand-primary);border-radius:0 8px 8px 0;background:var(--accent-soft);padding:11px 13px;color:var(--foreground-muted);font-size:.7rem}
 .roam-photo{border:1px solid var(--border);border-radius:10px;background:var(--background-panel);padding:10px}
-.roam-photo button{width:100%;border-color:var(--brand-primary);background:var(--accent-soft);color:var(--brand-primary-strong);font-size:.7rem;font-weight:750}
+.roam-photo button{display:grid;width:100%;min-width:0;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:11px;border-color:color-mix(in srgb,var(--brand-primary) 45%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--brand-primary) 11%,var(--background-panel-strong)),var(--background-panel-strong));padding:10px 12px;color:var(--brand-primary-strong);text-align:left}
+.roam-photo button:hover{border-color:var(--brand-primary);background:color-mix(in srgb,var(--brand-primary) 14%,var(--background-panel-strong))}
+.roam-photo button>span:last-child{display:grid;min-width:0;gap:3px}
+.roam-photo button strong{overflow:hidden;color:var(--foreground-strong);font-size:.73rem;font-weight:780;text-overflow:ellipsis;white-space:nowrap}
+.roam-photo button small{display:block;overflow:hidden;color:var(--foreground-subtle);font-family:var(--font-mono);font-size:.57rem;font-weight:550;text-overflow:ellipsis;white-space:nowrap}
+.roam-photo-icon{display:grid;width:40px;height:40px;place-items:center;border:1px solid color-mix(in srgb,var(--brand-primary) 38%,var(--border));border-radius:9px;background:var(--accent-soft);color:var(--brand-primary-strong);font-size:1.25rem;line-height:1}
 .roam-photo a{color:var(--brand-primary-strong);font-size:.7rem;font-weight:750}
 .roam-photo img{width:100%;border:1px solid var(--border);border-radius:8px;background:var(--background-muted)}
 .roam-error{margin:0!important;border-color:color-mix(in srgb,var(--warning) 45%,var(--border));background:var(--warning-soft);color:var(--warning)}
