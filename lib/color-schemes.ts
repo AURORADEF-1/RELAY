@@ -17,3 +17,12 @@ export function isRelayColorScheme(value: unknown): value is RelayColorScheme {
 export function isRelayTheme(value: unknown): value is RelayTheme {
   return value === "light" || value === "dark";
 }
+
+export function defaultAppearanceForAccessGroup(accessGroup: unknown): {
+  theme: RelayTheme;
+  colorScheme: RelayColorScheme;
+} {
+  return accessGroup === "fitter"
+    ? { theme: "dark", colorScheme: "slate" }
+    : { theme: "dark", colorScheme: "ocean" };
+}

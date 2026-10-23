@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import {
+  defaultAppearanceForAccessGroup,
   isRelayColorScheme,
   isRelayTheme,
   type RelayColorScheme,
@@ -50,8 +51,31 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (supabase) {
         const { data } = await supabase.auth.getUser();
         const metadata = data.user?.user_metadata;
-        if (isRelayTheme(metadata?.relay_theme)) nextTheme = metadata.relay_theme;
-        if (isRelayColorScheme(metadata?.relay_color_scheme)) nextScheme = metadata.relay_color_scheme;
+        const hasAccountTheme = isRelayTheme(metadata?.relay_theme);
+        const hasAccountScheme = isRelayColorScheme(metadata?.relay_color_scheme);
+
+        if (hasAccountTheme) nextTheme = metadata.relay_theme;
+        if (hasAccountScheme) nextScheme = metadata.relay_color_scheme;
+
+        if (data.user && (!hasAccountTheme || !hasAccountScheme)) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("access_group")
+            .eq("id", data.user.id)
+            .maybeSingle();
+          const defaults = defaultAppearanceForAccessGroup(profile?.access_group);
+          if (!hasAccountTheme) nextTheme = defaults.theme;
+          if (!hasAccountScheme) nextScheme = defaults.colorScheme;
+
+          if (profile?.access_group === "fitter") {
+            void supabase.auth.updateUser({
+              data: {
+                ...(!hasAccountTheme ? { relay_theme: nextTheme } : {}),
+                ...(!hasAccountScheme ? { relay_color_scheme: nextScheme } : {}),
+              },
+            });
+          }
+        }
       }
 
       if (isMounted) {
