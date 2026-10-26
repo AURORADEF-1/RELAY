@@ -5,6 +5,7 @@ import type {ReactNode} from 'react';
 import L from 'leaflet';
 import {locationViews} from '@/lib/fleet-map/location-views';
 import {costCentreColour} from '@/lib/fleet-map/cost-centre-colours';
+import {movingHeading} from '@/lib/fleet-map/movement';
 import {LocationViews} from '@/components/telematics/location-views';
 import yard from '@/lib/fleet-operations/yard.json';
 import 'leaflet/dist/leaflet.css';
@@ -40,7 +41,7 @@ export default function LiveLinkMap({machines,selectedPin,onSelect,onFullScreen,
     if(members.length>1){const bounds=L.latLngBounds(members.map(m=>[m.position!.latitude,m.position!.longitude] as [number,number]));const memberColours=[...new Set(members.map(m=>costCentreColour(m.assetGroup)))],clusterColour=memberColours.length===1?memberColours[0]:`conic-gradient(${memberColours.map((colour,index)=>`${colour} ${index/memberColours.length*100}% ${(index+1)/memberColours.length*100}%`).join(',')})`;const marker=L.marker(bounds.getCenter(),{icon:L.divIcon({className:'fleet-map-cluster',html:`<span style="background:${clusterColour}">${members.length}</span>`,iconSize:[44,44]}),title:`${members.length} assets — select to expand`}).addTo(group);
      const content=document.createElement('div');content.className='fleet-cluster-list';for(const m of members){const b=document.createElement('button');b.textContent=m.relay?.machine_number||m.equipmentId;b.onclick=()=>select.current(machineKey(m));content.append(b);}marker.bindPopup(content);marker.on('click',()=>{if(zoom<18)instance!.fitBounds(bounds,{maxZoom:zoom+2,padding:[40,40]});});continue;
     }
-    const m=members[0],p=m.position!,name=m.relay?.machine_number||m.equipmentId||m.pin,age=p.at?Date.now()-Date.parse(p.at):NaN,old=!Number.isFinite(age)||age<0||age>86400000,transit=!!currentTransit(m),heading=typeof m.travel?.heading==='number'&&Number.isFinite(m.travel.heading)?((m.travel.heading%360)+360)%360:null,colour=costCentreColour(m.assetGroup);
+    const m=members[0],p=m.position!,name=m.relay?.machine_number||m.equipmentId||m.pin,age=p.at?Date.now()-Date.parse(p.at):NaN,old=!Number.isFinite(age)||age<0||age>86400000,transit=!!currentTransit(m),heading=movingHeading(m),colour=costCentreColour(m.assetGroup);
     const isFlagged=flagged.has(machineKey(m));
     const markerShape=heading===null?`<span class="jcb-map-dot" style="background:${colour}"></span>`:`<span class="jcb-map-direction" style="--fleet-heading:${heading.toFixed(1)}deg;--fleet-colour:${colour}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 21 12 17 4 21Z"/></svg></span>`;
     const icon=L.divIcon({className:`jcb-map-marker${heading===null?'':' has-heading'}${isFlagged?' fleet-is-flagged':''}`,html:`${markerShape}${isFlagged?'<span class="fleet-map-flag" aria-hidden="true">⚑</span>':''}`,iconSize:[36,36],iconAnchor:[18,18]});
