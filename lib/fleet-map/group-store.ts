@@ -8,10 +8,8 @@ import costCentreOverrides from '@/data/fleet-cost-centre-overrides.json';
 export async function fleetGroups(db:SupabaseClient=operationsDatabase()){
  const groups=await allRows<AssetGroup>(db,'fleet_asset_groups','lookup_hash,cost_centre,category','lookup_hash');
  const imported=Object.entries({...importedCostCentres,...costCentreOverrides}).map(([lookup_hash,cost_centre])=>({lookup_hash,cost_centre}));
- // Bundled classifications seed the fleet, but an explicit choice saved through
- // RELAY must remain authoritative when the same asset is reloaded.
- const byKey=new Map(imported.map(group=>[group.lookup_hash,group]));
- groups.forEach(group=>byKey.set(group.lookup_hash,group));
+ const byKey=new Map(groups.map(group=>[group.lookup_hash,group]));
+ imported.forEach(group=>byKey.set(group.lookup_hash,group));
  return [...byKey.values()];
 }
 export async function groupedFleet(machines:LinkedJcbMachine[]){
