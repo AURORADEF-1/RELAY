@@ -138,7 +138,7 @@ export default function ScanAndIssuePage() {
 
           <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <label htmlFor="relay-scan-input" className="text-sm font-bold text-slate-950">Scanner input</label>
-            <p className="mt-1 text-sm text-slate-500">Keep this page open on Samantha&apos;s PC. The field refocuses after every scan.</p>
+            <p className="mt-1 text-sm text-slate-500">Keep this page open on Sami Cain&apos;s PC. The field refocuses after every scan.</p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <input
                 id="relay-scan-input"

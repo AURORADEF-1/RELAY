@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CORE_ADMIN_OPERATOR_OPTIONS } from "@/lib/admin-operators";
+import { canonicalizeAdminOperatorName, CORE_ADMIN_OPERATOR_OPTIONS } from "@/lib/admin-operators";
 import { notifyAdminJobAssigned } from "@/lib/notifications";
 import { getCurrentUserWithRole } from "@/lib/profile-access";
 import type { RelayAnalyticsTicket } from "@/lib/relay-console-ai";
@@ -60,7 +60,7 @@ function ticketDescription(ticket: RelayAnalyticsTicket) {
 }
 
 function findProfileMatches(query: string, profiles: AdminProfile[]) {
-  const normalizedQuery = normalizeName(query);
+  const normalizedQuery = normalizeName(canonicalizeAdminOperatorName(query));
   const exact = profiles.filter((profile) => normalizeName(profile.full_name) === normalizedQuery);
   if (exact.length > 0) return exact;
 
@@ -72,9 +72,10 @@ function findProfileMatches(query: string, profiles: AdminProfile[]) {
 }
 
 function operatorLabel(query: string, fullName: string) {
+  const canonicalQuery = canonicalizeAdminOperatorName(query);
   const coreMatch = CORE_ADMIN_OPERATOR_OPTIONS.find((name) => {
     const normalizedCore = normalizeName(name);
-    return normalizeName(query) === normalizedCore || normalizeName(fullName).startsWith(normalizedCore);
+    return normalizeName(canonicalQuery) === normalizedCore || normalizeName(fullName).startsWith(normalizedCore);
   });
   return coreMatch ?? fullName;
 }

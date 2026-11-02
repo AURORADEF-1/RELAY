@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AuthGuard } from "@/components/auth-guard";
 import {
+  adminOperatorReportingKey,
   fetchAdminOperatorRecords,
   getDefaultAdminOperatorOptions,
 } from "@/lib/admin-operators";
@@ -1443,7 +1444,7 @@ function getWallboardModeLabel(mode: WallboardMode) {
 }
 
 function normalizeOperatorName(value: string | null | undefined) {
-  return value?.trim().toLowerCase() ?? "";
+  return adminOperatorReportingKey(value);
 }
 
 function compareIsoDates(left: string | null, right: string | null) {

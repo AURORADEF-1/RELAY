@@ -57,10 +57,10 @@ function buildTicket(overrides: Partial<MyJobTicket> = {}): MyJobTicket {
 
 describe("My Jobs board", () => {
   it("only matches jobs assigned to the signed-in operator", () => {
-    expect(isMyJob(buildTicket(), "Samantha")).toBe(true);
-    expect(isMyJob(buildTicket({ assigned_to: "samanthac.admin" }), "Samantha")).toBe(true);
-    expect(isMyJob(buildTicket({ assigned_to: "Tom" }), "Samantha")).toBe(false);
-    expect(isMyJob(buildTicket({ assigned_to: null }), "Samantha")).toBe(false);
+    expect(isMyJob(buildTicket(), "Sami Cain")).toBe(true);
+    expect(isMyJob(buildTicket({ assigned_to: "samanthac.admin" }), "Sami Cain")).toBe(true);
+    expect(isMyJob(buildTicket({ assigned_to: "Tom" }), "Sami Cain")).toBe(false);
+    expect(isMyJob(buildTicket({ assigned_to: null }), "Sami Cain")).toBe(false);
   });
 
   it("groups estimate and quote into the approved shared column", () => {
