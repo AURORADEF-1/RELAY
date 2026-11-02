@@ -7,11 +7,11 @@ import { getSupabaseAccessToken } from "@/lib/supabase";
 type Profile = { id: string; username: string | null; full_name: string | null; role: string | null; email: string | null; interface_mode: string | null; access_group: string | null; account_status: string | null; last_sign_in_at: string | null };
 type Draft = { fullName: string; email: string; role: string; interfaceMode: string; accessGroup: string; accountStatus: "active" | "disabled" };
 type PasswordDraft = { password: string; confirmation: string };
-type SortKey = "fullName" | "email" | "accessGroup" | "lastLogin";
+type SortKey = "username" | "fullName" | "accessGroup" | "lastLogin";
 
 const sortOptions: { key: SortKey; label: string }[] = [
+  { key: "username", label: "Username" },
   { key: "fullName", label: "Display Name" },
-  { key: "email", label: "Contact Email" },
   { key: "accessGroup", label: "Access Group" },
   { key: "lastLogin", label: "Last Login" },
 ];
@@ -44,8 +44,8 @@ export function AdminUserEmailPanel() {
     }
     const leftDraft = drafts[left.id];
     const rightDraft = drafts[right.id];
-    const leftValue = leftDraft?.[sortKey] ?? "";
-    const rightValue = rightDraft?.[sortKey] ?? "";
+    const leftValue = sortKey === "username" ? left.username ?? "" : leftDraft?.[sortKey] ?? "";
+    const rightValue = sortKey === "username" ? right.username ?? "" : rightDraft?.[sortKey] ?? "";
     return leftValue.localeCompare(rightValue, "en-GB", { sensitivity: "base", numeric: true }) * (sortDirection === "asc" ? 1 : -1);
   }), [drafts, profiles, sortDirection, sortKey]);
 
