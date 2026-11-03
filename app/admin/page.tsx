@@ -63,9 +63,11 @@ import type { RelayAiContext } from "@/lib/relay-ai";
 import { answerTicketQuestionInBrowser } from "@/lib/browser-ticket-assistant";
 import type { SmartSearchResponse, SmartSearchResult, SmartSearchScope } from "@/lib/admin-smart-search";
 import {
+  notifyAdminJobAssigned,
   notifyRequesterOfOperatorMessage,
   notifyRequesterStatusChanged,
 } from "@/lib/notifications";
+import { fetchAdminAssigneeOptions } from "@/lib/admin-assignees";
 import {
   buildOrderedWorkflowComment,
   buildReadyWorkflowComment,
@@ -104,6 +106,7 @@ import {
 } from "@/lib/statuses";
 import {
   compareTicketsByPriority,
+  isLikelySameOperatorName,
   isUrgentTicket,
   shouldRetryWithoutUrgentFields,
 } from "@/lib/ticket-urgency";
@@ -197,6 +200,43 @@ type Ticket = {
   created_at?: string | null;
   updated_at?: string | null;
 };
+
+async function notifyReassignedTicketUser(
+  supabase: NonNullable<ReturnType<typeof getSupabaseClient>>,
+  ticket: Ticket,
+  assignedTo: string,
+  assignedBy: string,
+) {
+  const { user, profile } = await getCurrentUserWithRole(supabase, {
+    forceFresh: true,
+  });
+  if (!user) return;
+
+  const assignees = await fetchAdminAssigneeOptions(supabase, {
+    user,
+    displayName:
+      profile?.display_name?.trim()
+      || assignedBy
+      || user.email?.split("@")[0]
+      || "Administrator",
+  });
+  const recipient = assignees.find((option) =>
+    isLikelySameOperatorName(option.label, assignedTo),
+  );
+
+  if (!recipient || recipient.userId === user.id) return;
+
+  await notifyAdminJobAssigned(supabase, {
+    userId: recipient.userId,
+    ticketId: ticket.id,
+    jobNumber: ticket.job_number?.trim() || ticket.id.slice(0, 8),
+    requestSummary:
+      ticket.request_summary?.trim()
+      || ticket.request_details?.trim()
+      || "Request details not recorded",
+    assignedBy,
+  });
+}
 
 type StatusWorkflowDialogState = {
   ticketId: string;
@@ -2302,6 +2342,16 @@ export default function AdminPage() {
     }
     setUpdatingTicketId(null);
     finishTicketOperation(ticketId);
+    if (assignmentChanged && nextAssignedTo) {
+      void notifyReassignedTicketUser(
+        supabase,
+        currentTicket,
+        nextAssignedTo,
+        actorName,
+      ).catch((notificationError) => {
+        console.error("Failed to notify reassigned user", notificationError);
+      });
+    }
     if (!currentTicket.is_retail_sale) {
       void notifyRequesterStatusChanged(supabase, {
         userId: currentTicket.user_id,
@@ -2591,6 +2641,16 @@ export default function AdminPage() {
     );
     setUpdatingTicketId(null);
     finishTicketOperation(ticketId);
+    if (assignmentChanged && nextAssignedTo) {
+      void notifyReassignedTicketUser(
+        supabase,
+        currentTicket,
+        nextAssignedTo,
+        currentUserDisplayName || currentUserId || "Administrator",
+      ).catch((notificationError) => {
+        console.error("Failed to notify reassigned user", notificationError);
+      });
+    }
   }, [
     activeTicketOperationIds,
     beginTicketOperation,
