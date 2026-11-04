@@ -22,6 +22,7 @@ import { TicketStatusWorkflowModal } from "@/components/ticket-status-workflow-m
 import { FleetHealthPanel } from "@/components/fleet-health-panel";
 import { SupplierDirectoryPanel } from "@/components/supplier-directory-panel";
 import { ThemeToggleButton } from "@/components/theme-toggle-button";
+import { ReadyLabelControl } from "@/components/ready-label-control";
 import { fetchAdminOperatorRecords } from "@/lib/admin-operators";
 import {
   buildOnsiteLocationMapUrl,
@@ -4336,7 +4337,7 @@ export default function AdminPage() {
                           {ticket.request_summary ?? ticket.request_details ?? "-"}
                         </p>
                         <div className="mt-3">
-                          <TicketOperationalSummary ticket={ticket} />
+                          <TicketOperationalSummary ticket={ticket} showLabelControl />
                         </div>
                         {returnedTicketReasonById[ticket.id] ? (
                           <div className="mt-3">
@@ -4726,7 +4727,7 @@ const AdminTicketTableRow = memo(function AdminTicketTableRow({
       <td className="px-6 py-5 text-sm leading-7 text-slate-600">
         <div className="space-y-2">
           <p>{ticket.request_summary ?? ticket.request_details ?? "-"}</p>
-          <TicketOperationalSummary ticket={ticket} compact />
+          <TicketOperationalSummary ticket={ticket} compact showLabelControl />
           {returnedReason ? (
             <ReturnedBadge reason={returnedReason} />
           ) : null}
@@ -5062,7 +5063,7 @@ const AdminCompactTicketCard = memo(function AdminCompactTicketCard({
         {ticket.request_summary ?? ticket.request_details ?? "-"}
       </p>
       <div className="mt-4">
-        <TicketOperationalSummary ticket={ticket} />
+        <TicketOperationalSummary ticket={ticket} showLabelControl />
       </div>
       <dl className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
         {!ticket.is_retail_sale ? (
@@ -5746,9 +5747,11 @@ function StatusSelect({
 function TicketOperationalSummary({
   ticket,
   compact = false,
+  showLabelControl = false,
 }: {
   ticket: Ticket;
   compact?: boolean;
+  showLabelControl?: boolean;
 }) {
   const isRetailSale = Boolean(ticket.is_retail_sale);
   const hasExpectedDelivery = Boolean(ticket.expected_delivery_date?.trim());
@@ -5866,6 +5869,9 @@ function TicketOperationalSummary({
             ) : null}
           </div>
         </div>
+      ) : null}
+      {showLabelControl && ticket.status === "READY" ? (
+        <ReadyLabelControl ticketId={ticket.id} />
       ) : null}
     </div>
   );

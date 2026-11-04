@@ -1945,7 +1945,7 @@ export default function TicketDetailPage() {
         type: "success",
         message:
           remaining > 0
-            ? `${part.part_number}: ${remaining} still outstanding. Ticket remains ORDERED.`
+            ? `Job marked Partially Received. ${part.part_number}: ${remaining} still outstanding.`
             : `${part.part_number} is fully received.`,
       });
       triggerActionFeedback();
@@ -3111,6 +3111,16 @@ export default function TicketDetailPage() {
                               {ticketParts.length} linked
                             </div>
                           </div>
+
+                          {ticketParts.some((part) => part.received_quantity > 0)
+                            && ticketParts.some((part) => getTicketPartOutstandingQuantity(part) > 0) ? (
+                            <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                              <p className="font-semibold">Partially Received</p>
+                              <p className="mt-1 leading-6">
+                                Some items have arrived, but this job still has outstanding parts. Receive each delivery below as it arrives.
+                              </p>
+                            </div>
+                          ) : null}
 
                           {ticketParts.length === 0 ? (
                             <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm leading-6 text-slate-500">
