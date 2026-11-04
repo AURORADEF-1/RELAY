@@ -7,6 +7,7 @@ import { getSupabaseAccessToken } from "@/lib/supabase";
 type Profile = { id: string; username: string | null; full_name: string | null; role: string | null; email: string | null; interface_mode: string | null; access_group: string | null; account_status: string | null; last_sign_in_at: string | null };
 type Draft = { fullName: string; email: string; role: string; interfaceMode: string; accessGroup: string; accountStatus: "active" | "disabled" };
 type PasswordDraft = { password: string; confirmation: string };
+type CreateDraft = { username: string; fullName: string; password: string; accessGroup: string };
 type SortKey = "username" | "fullName" | "accessGroup" | "lastLogin";
 
 const sortOptions: { key: SortKey; label: string }[] = [
@@ -22,6 +23,8 @@ export function AdminUserEmailPanel() {
   const [saving, setSaving] = useState<string | null>(null);
   const [passwordDrafts, setPasswordDrafts] = useState<Record<string, PasswordDraft>>({});
   const [passwordUserId, setPasswordUserId] = useState<string | null>(null);
+  const [createDraft, setCreateDraft] = useState<CreateDraft>({ username: "", fullName: "", password: "", accessGroup: "fitter" });
+  const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("fullName");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -52,6 +55,24 @@ export function AdminUserEmailPanel() {
   function changeSort(nextKey: SortKey) {
     if (nextKey === sortKey) setSortDirection((current) => current === "asc" ? "desc" : "asc");
     else { setSortKey(nextKey); setSortDirection("asc"); }
+  }
+
+  async function createUser() {
+    setCreating(true); setNotice("");
+    try {
+      const token = await getSupabaseAccessToken();
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(createDraft),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Unable to create the user account.");
+      setCreateDraft({ username: "", fullName: "", password: "", accessGroup: "fitter" });
+      setNotice("User Account Created.");
+      await load();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to create the user account."); }
+    finally { setCreating(false); }
   }
 
   async function save(userId: string) {
@@ -90,6 +111,17 @@ export function AdminUserEmailPanel() {
     <div className="aurora-kicker">Account directory</div><h2 className="mt-4 aurora-heading">Users &amp; Access</h2>
     <p className="mt-3 aurora-copy">View every AssetCare+ account and maintain its display name, contact email and access group. The access group is the source of truth for permissions and interface access.</p>
     {notice ? <div className="mt-5 aurora-alert">{notice}</div> : null}
+    <details className="admin-user-password-panel mt-5">
+      <summary>Create New User</summary>
+      <p>Create a username-based AssetCare+ login. Passwords must contain at least 12 characters.</p>
+      <div className="admin-user-password-grid">
+        <label>Username<input autoComplete="off" value={createDraft.username} onChange={(event) => setCreateDraft((current) => ({ ...current, username: event.target.value }))} placeholder="name.user" className="aurora-input" /></label>
+        <label>Display Name<input autoComplete="off" value={createDraft.fullName} onChange={(event) => setCreateDraft((current) => ({ ...current, fullName: event.target.value }))} placeholder="Full name" className="aurora-input" /></label>
+        <label>Temporary Password<input type="password" autoComplete="new-password" value={createDraft.password} onChange={(event) => setCreateDraft((current) => ({ ...current, password: event.target.value }))} className="aurora-input" /></label>
+        <label>Access Group<select value={createDraft.accessGroup} onChange={(event) => setCreateDraft((current) => ({ ...current, accessGroup: event.target.value }))} className="aurora-select">{accessGroupIds.map((group) => <option key={group} value={group}>{accessGroupLabels[group]}</option>)}</select></label>
+        <button type="button" onClick={() => void createUser()} disabled={creating} className="aurora-button-primary disabled:opacity-60">{creating ? "Creating…" : "Create User"}</button>
+      </div>
+    </details>
     <div className="admin-user-sort-bar" aria-label="Sort user accounts"><span>Sort by</span>{sortOptions.map((option) => <button key={option.key} type="button" onClick={() => changeSort(option.key)} className={sortKey === option.key ? "is-active" : ""} aria-pressed={sortKey === option.key}>{option.label}{sortKey === option.key ? <b aria-hidden="true">{sortDirection === "asc" ? "↑" : "↓"}</b> : null}</button>)}</div>
     <div className="mt-3 grid gap-3">{sortedProfiles.map((profile) => <div key={profile.id} className="admin-control-list-row rounded-[1.25rem] border border-[color:var(--border)] bg-[color:var(--background-panel-strong)] p-4">
       <div className="admin-user-account-grid"><div className="admin-user-readonly"><span>Username</span><strong>{profile.username || "Unavailable"}</strong></div>
