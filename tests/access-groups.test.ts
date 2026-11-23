@@ -87,6 +87,21 @@ describe("access groups", () => {
     expect(shell).not.toContain("const navigationGroups");
   });
 
+  it("only offers role preview to authenticated admins", () => {
+    const shell = readFileSync(
+      resolve(process.cwd(), "components/console/console-shell.tsx"),
+      "utf8",
+    );
+    const guard = readFileSync(resolve(process.cwd(), "components/auth-guard.tsx"), "utf8");
+    const terminal = readFileSync(resolve(process.cwd(), "app/terminal/page.tsx"), "utf8");
+    expect(shell).toContain("const canPreviewRole = authenticatedIsAdmin;");
+    expect(guard).toContain("const previewRole = isAdmin");
+    expect(terminal).not.toContain("Preview access role");
+    expect(terminal).not.toContain("relay-demo-access-view");
+    expect(shell).not.toContain("isLocalRolePreviewEnabled");
+    expect(terminal).not.toContain("isLocalRolePreviewEnabled");
+  });
+
   it("uses an assigned group instead of a conflicting legacy admin role", () => {
     expect(canUsePage(true, "parts", "/admin")).toBe(true);
     expect(canUsePage(true, "parts", "/control/users")).toBe(false);

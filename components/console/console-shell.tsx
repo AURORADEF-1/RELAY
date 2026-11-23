@@ -15,7 +15,6 @@ import {
 } from "@/components/console/console-icon";
 import { RelayAiPanel } from "@/components/console/relay-ai-panel";
 import type { SmartSearchResult } from "@/lib/admin-smart-search";
-import { isLocalRolePreviewEnabled } from "@/lib/demo-mode";
 import { getCurrentUserWithRole } from "@/lib/profile-access";
 import { getSupabaseAccessToken, getSupabaseClient } from "@/lib/supabase";
 import { accessGroupLabels, canAccessPath, type AccessGroupId } from "@/lib/access-groups";
@@ -226,7 +225,7 @@ export function ConsoleShell({
   >([]);
   const [isCommandSearchFocused, setIsCommandSearchFocused] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const canPreviewRole = isLocalRolePreviewEnabled || authenticatedIsAdmin;
+  const canPreviewRole = authenticatedIsAdmin;
   const hasAssignedAccessGroup = assignedAccessGroup !== null;
   const effectiveAccessGroup: AccessGroupId = canPreviewRole
     ? demoAccessView === "front-counter"

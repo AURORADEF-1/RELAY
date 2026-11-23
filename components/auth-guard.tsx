@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { recordAdminHealthEvent } from "@/lib/admin-health";
-import { isLocalDemoMode, isLocalRolePreviewEnabled } from "@/lib/demo-mode";
+import { isLocalDemoMode } from "@/lib/demo-mode";
 import {
   clearCurrentUserWithRoleCache,
   getCurrentUserWithRole,
@@ -85,7 +85,7 @@ export function AuthGuard({
           return;
         }
 
-        const previewRole = isLocalRolePreviewEnabled
+        const previewRole = isAdmin
           ? window.localStorage.getItem("relay-demo-access-view")
           : null;
         const effectiveIsAdmin = previewRole

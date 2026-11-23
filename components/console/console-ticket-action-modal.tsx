@@ -22,6 +22,7 @@ export type ConsoleTicketAction = {
 
 export type ConsoleTicketActionSaved = {
   assigneeLabel: string;
+  assignmentRetained?: boolean;
   jobNumber: string;
   mode: ConsoleTicketAction["mode"];
 };
@@ -175,6 +176,7 @@ export function ConsoleTicketActionModal({
   const { ticket, mode } = action;
   const normalizedStatus = nextStatus || ticket.status || "PENDING";
   const normalizedBinLocation = binLocation.trim();
+  const retainExistingAssignee = mode === "status" && normalizedStatus === "READY";
 
   function handleReview() {
     setErrorMessage("");
@@ -184,7 +186,7 @@ export function ConsoleTicketActionModal({
     }
 
     if (mode === "status") {
-      if (!selectedAssigneeId || isLoadingAssignees) {
+      if (!retainExistingAssignee && (!selectedAssigneeId || isLoadingAssignees)) {
         setErrorMessage("Wait for the admin assignment list to load.");
         return;
       }
@@ -230,19 +232,25 @@ export function ConsoleTicketActionModal({
         displayName: actorName,
       });
       const selectedUserId = mode === "note" ? user.id : selectedAssigneeId;
-      const assignee = latestAssignees.find((option) => option.userId === selectedUserId);
-      if (!assignee) {
+      const assignee = retainExistingAssignee
+        ? null
+        : latestAssignees.find((option) => option.userId === selectedUserId);
+      if (!retainExistingAssignee && !assignee) {
         throw new Error("The selected admin is no longer available for assignment.");
       }
-      const assignmentChanged = ticket.assigned_to?.trim().toLowerCase()
-        !== assignee.label.toLowerCase();
+      const retainedAssigneeLabel = ticket.assigned_to?.trim() || "Unassigned";
+      const effectiveAssigneeLabel = retainExistingAssignee
+        ? retainedAssigneeLabel
+        : assignee!.label;
+      const assignmentChanged = !retainExistingAssignee && ticket.assigned_to?.trim().toLowerCase()
+        !== effectiveAssigneeLabel.toLowerCase();
       const updatedAt = new Date().toISOString();
 
       if (mode === "note") {
         if (assignmentChanged) {
           const { error: assignmentError } = await supabase
             .from("tickets")
-            .update({ assigned_to: assignee.label, updated_at: updatedAt })
+            .update({ assigned_to: effectiveAssigneeLabel, updated_at: updatedAt })
             .eq("id", ticket.id);
           if (assignmentError) {
             throw new Error(assignmentError.message);
@@ -251,20 +259,21 @@ export function ConsoleTicketActionModal({
 
         const { error } = await supabase.from("ticket_updates").insert({
           ticket_id: ticket.id,
-          comment: `Admin note by ${actorName}: ${note.trim()}${assignmentChanged ? ` Job assigned to ${assignee.label}.` : ""}`,
+          comment: `Admin note by ${actorName}: ${note.trim()}${assignmentChanged ? ` Job assigned to ${effectiveAssigneeLabel}.` : ""}`,
         });
         if (error) {
           throw new Error(error.message);
         }
       } else {
+        const statusUpdate = {
+          status: normalizedStatus,
+          ...(retainExistingAssignee ? {} : { assigned_to: effectiveAssigneeLabel }),
+          ...(normalizedStatus === "READY" ? { bin_location: normalizedBinLocation } : {}),
+          updated_at: updatedAt,
+        };
         const { error: ticketError } = await supabase
           .from("tickets")
-          .update({
-            status: normalizedStatus,
-            assigned_to: assignee.label,
-            ...(normalizedStatus === "READY" ? { bin_location: normalizedBinLocation } : {}),
-            updated_at: updatedAt,
-          })
+          .update(statusUpdate)
           .eq("id", ticket.id);
         if (ticketError) {
           throw new Error(ticketError.message);
@@ -273,7 +282,7 @@ export function ConsoleTicketActionModal({
         const { error: updateError } = await supabase.from("ticket_updates").insert({
           ticket_id: ticket.id,
           status: normalizedStatus,
-          comment: `Status updated from ${ticket.status || "PENDING"} to ${normalizedStatus} by ${actorName}.${normalizedStatus === "READY" ? ` Collection bin ${normalizedBinLocation}.` : ""}${assignmentChanged ? ` Job assigned to ${assignee.label}.` : ""}`,
+          comment: `Status updated from ${ticket.status || "PENDING"} to ${normalizedStatus} by ${actorName}.${normalizedStatus === "READY" ? ` Collection bin ${normalizedBinLocation}.` : ""}${assignmentChanged ? ` Job assigned to ${effectiveAssigneeLabel}.` : ""}`,
         });
         if (updateError) {
           throw new Error(updateError.message);
@@ -286,7 +295,7 @@ export function ConsoleTicketActionModal({
             jobNumber: ticket.job_number,
             nextStatus: normalizedStatus,
             requestSummary: ticket.request_summary ?? ticket.request_details,
-            assignedTo: assignee.label,
+            assignedTo: effectiveAssigneeLabel,
             binLocation: normalizedStatus === "READY" ? normalizedBinLocation : ticket.bin_location,
           });
         } catch (notificationError) {
@@ -294,7 +303,7 @@ export function ConsoleTicketActionModal({
         }
       }
 
-      if (assignmentChanged && assignee.userId !== user.id) {
+      if (assignmentChanged && assignee && assignee.userId !== user.id) {
         try {
           await notifyAdminJobAssigned(supabase, {
             userId: assignee.userId,
@@ -312,7 +321,8 @@ export function ConsoleTicketActionModal({
       }
 
       onSaved({
-        assigneeLabel: assignee.label,
+        assigneeLabel: effectiveAssigneeLabel,
+        assignmentRetained: retainExistingAssignee,
         jobNumber: ticket.job_number?.trim() || ticket.id.slice(0, 8),
         mode,
       });
@@ -327,6 +337,8 @@ export function ConsoleTicketActionModal({
 
   const confirmationText = mode === "note"
     ? `Add this note to the permanent activity chain and assign the job to ${currentActorLabel || "you"}?`
+    : retainExistingAssignee
+      ? `Change this job from ${ticket.status || "PENDING"} to READY and retain ${ticket.assigned_to?.trim() || "the current unassigned state"} as the owner? Collection bin: ${normalizedBinLocation}.`
     : normalizedStatus === "COMPLETED"
       ? `Mark this request COMPLETED and assign it to ${assignees.find((option) => option.userId === selectedAssigneeId)?.label || "the selected admin"}? It will leave the active operations queue.`
       : `Change this job from ${ticket.status || "PENDING"} to ${normalizedStatus} and assign it to ${assignees.find((option) => option.userId === selectedAssigneeId)?.label || "the selected admin"}?${normalizedStatus === "READY" ? ` Collection bin: ${normalizedBinLocation}.` : ""}`;
@@ -379,23 +391,31 @@ export function ConsoleTicketActionModal({
                   {ticketStatuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
                 </select>
               </label>
-              <label className="console-action-field">
-                <span>Assign to</span>
-                <select
-                  value={selectedAssigneeId}
-                  onChange={(event) => setSelectedAssigneeId(event.target.value)}
-                  disabled={isLoadingAssignees}
-                >
-                  {assignees.map((assignee) => (
-                    <option key={assignee.userId} value={assignee.userId}>
-                      {assignee.isCurrentUser ? `Me · ${assignee.label}` : assignee.label}
-                    </option>
-                  ))}
-                </select>
-                <small>
-                  Currently {ticket.assigned_to?.trim() || "unassigned"}. Status changes default to you.
-                </small>
-              </label>
+              {retainExistingAssignee ? (
+                <div className="console-action-field">
+                  <span>Owner retained</span>
+                  <strong>{ticket.assigned_to?.trim() || "Unassigned"}</strong>
+                  <small>Marking the job READY does not change its assigned admin.</small>
+                </div>
+              ) : (
+                <label className="console-action-field">
+                  <span>Assign to</span>
+                  <select
+                    value={selectedAssigneeId}
+                    onChange={(event) => setSelectedAssigneeId(event.target.value)}
+                    disabled={isLoadingAssignees}
+                  >
+                    {assignees.map((assignee) => (
+                      <option key={assignee.userId} value={assignee.userId}>
+                        {assignee.isCurrentUser ? `Me · ${assignee.label}` : assignee.label}
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    Currently {ticket.assigned_to?.trim() || "unassigned"}. Other status changes default to you.
+                  </small>
+                </label>
+              )}
               {normalizedStatus === "READY" ? (
                 <label className="console-action-field console-action-field-wide">
                   <span>Bin location</span>
