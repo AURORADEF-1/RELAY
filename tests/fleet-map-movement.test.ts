@@ -23,4 +23,10 @@ describe('live fleet map movement arrows',()=>{
  it('normalises a valid full-circle heading',()=>{
   expect(movingHeading(machine(5,360),now)).toBe(0);
  });
+
+ it('uses the telemetry report time when the provider omits the GPS fix time',()=>{
+  const reported=machine(18,72);reported.travel!.at=null;reported.lastReportedAt=new Date(now).toISOString();
+  expect(movingHeading(reported,now)).toBe(72);
+  expect(movingHeading({...reported,lastReportedAt:'2026-10-26T11:54:59Z'},now)).toBeNull();
+ });
 });
