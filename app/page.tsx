@@ -9,6 +9,7 @@ import { LogoutButton } from "@/components/logout-button";
 import { RelayLogo } from "@/components/relay-logo";
 import { RoleAwareRequestsLink } from "@/components/role-aware-requests-link";
 import { getCurrentUserWithRole } from "@/lib/profile-access";
+import { accessGroupHome } from "@/lib/access-groups";
 import { activeTicketStatuses } from "@/lib/statuses";
 import {
   compareTicketsByPriority,
@@ -90,7 +91,7 @@ export default function Home() {
         return;
       }
 
-      const { user, isAdmin, profile } = await getCurrentUserWithRole(supabase);
+      const { user, isAdmin, profile, accessGroup } = await getCurrentUserWithRole(supabase);
 
       if (!isMounted) {
         return;
@@ -103,12 +104,12 @@ export default function Home() {
         return;
       }
 
-      if (isAdmin) {
-        router.replace("/console");
+      if (accessGroup) {
+        router.replace(accessGroupHome(accessGroup));
         return;
       }
 
-      router.replace("/requests");
+      router.replace(isAdmin ? "/console" : "/requests");
 
       const query = supabase
         .from("tickets")

@@ -125,9 +125,14 @@ async function resolveCurrentUserWithRole(
         account_status: "active",
       };
 
-  const accessLevel = getAccessLevel(user, resolvedProfile);
-  const isFrontCounter = resolvedProfile?.interface_mode === "front_counter";
   const accessGroup = resolvedProfile?.access_group ?? null;
+  const legacyAccessLevel = getAccessLevel(user, resolvedProfile);
+  const accessLevel: AccessLevel = accessGroup
+    ? accessGroup === "admin" ? "admin" : "user"
+    : legacyAccessLevel;
+  const isFrontCounter = accessGroup
+    ? accessGroup === "front_counter"
+    : resolvedProfile?.interface_mode === "front_counter";
   const isAccountDisabled = resolvedProfile?.account_status === "disabled";
   const isSessionExpired = isDailySessionExpired(user.last_sign_in_at);
 

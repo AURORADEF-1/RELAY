@@ -8,6 +8,7 @@ import { sanitizeAuthError } from "@/lib/security";
 import { loginEmailForIdentifier } from "@/lib/auth-identifier";
 import { clearCurrentUserWithRoleCache, getCurrentUserWithRole } from "@/lib/profile-access";
 import { getSupabaseClient } from "@/lib/supabase";
+import { accessGroupHome } from "@/lib/access-groups";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -38,12 +39,10 @@ export default function LoginPage() {
         return;
       }
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const profile = await getCurrentUserWithRole(supabase, { forceFresh: true });
 
-      if (isMounted && session) {
-        router.replace(nextValue || "/requests");
+      if (isMounted && profile.user) {
+        router.replace(nextValue || (profile.accessGroup ? accessGroupHome(profile.accessGroup) : profile.isAdmin ? "/console" : "/requests"));
       }
     }
 
@@ -79,7 +78,7 @@ export default function LoginPage() {
     }
 
     clearCurrentUserWithRoleCache();
-    const { isFrontCounter, isAccountDisabled } = await getCurrentUserWithRole(supabase, { forceFresh: true });
+    const { isFrontCounter, isAccountDisabled, accessGroup, isAdmin } = await getCurrentUserWithRole(supabase, { forceFresh: true });
     if (isAccountDisabled) {
       await supabase.auth.signOut();
       clearCurrentUserWithRoleCache();
@@ -87,7 +86,8 @@ export default function LoginPage() {
       setIsSubmitting(false);
       return;
     }
-    router.push(isFrontCounter ? "/terminal" : nextPath);
+    const defaultPath = accessGroup ? accessGroupHome(accessGroup) : isAdmin ? "/console" : "/requests";
+    router.push(isFrontCounter ? "/terminal" : nextPath === "/requests" ? defaultPath : nextPath);
     router.refresh();
   }
 
