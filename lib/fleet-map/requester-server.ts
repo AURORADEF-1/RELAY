@@ -23,10 +23,10 @@ export async function fleetForViewer(request:NextRequest,requesterView=false){
  const allowed=['admin','assetcare','fitter','workshop','transport','office'];
  const assignedAccessGroup=typeof profile.data.access_group==='string'?normalizeAccessGroup(profile.data.access_group):null;
  const previewHeader=request.headers.get('x-relay-preview-access-group');
- const requestedPreview=profile.data.role==='admin'&&previewHeader?normalizeAccessGroup(previewHeader):null;
+ const requestedPreview=assignedAccessGroup==='admin'&&previewHeader?normalizeAccessGroup(previewHeader):null;
  const accessGroup=requestedPreview&&allowed.includes(requestedPreview)?requestedPreview:assignedAccessGroup;
  if(accessGroup&&!allowed.includes(accessGroup))throw new JcbError('Fleet access is not enabled for this group.',403);
- if(profile.data.role==='admin'&&!requesterView&&(!accessGroup||accessGroup==='admin')){const fleet=await combinedFleet(request);return {...fleet,accessGroup:'admin' as const,canRenameOrAssignCostCentre:true,canViewReports:true,canViewNonShared:true};}
+ if((assignedAccessGroup==='admin'||(!assignedAccessGroup&&profile.data.role==='admin'))&&!requesterView&&(!accessGroup||accessGroup==='admin')){const fleet=await combinedFleet(request);return {...fleet,accessGroup:'admin' as const,canRenameOrAssignCostCentre:true,canViewReports:true,canViewNonShared:true};}
  // Privileged reads stay inside this authenticated, read-only projection.
  // Never reuse this context for a detail, management or mutation endpoint.
  const db=operationsDatabase(),context={...auth,supabase:db,admin:false};

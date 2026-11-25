@@ -94,15 +94,17 @@ describe("access groups", () => {
     expect(shell).not.toContain("const navigationGroups");
   });
 
-  it("only offers role preview to authenticated admins", () => {
+  it("only offers role preview to accounts assigned to the Admin access group", () => {
     const shell = readFileSync(
       resolve(process.cwd(), "components/console/console-shell.tsx"),
       "utf8",
     );
     const guard = readFileSync(resolve(process.cwd(), "components/auth-guard.tsx"), "utf8");
     const terminal = readFileSync(resolve(process.cwd(), "app/terminal/page.tsx"), "utf8");
-    expect(shell).toContain("const canPreviewRole = authenticatedIsAdmin;");
-    expect(guard).toContain("const previewRole = isAdmin");
+    expect(shell).toContain('const canPreviewRole = assignedAccessGroup === "admin";');
+    expect(guard).toContain('const previewRole = accessGroup === "admin"');
+    expect(shell).toContain('window.localStorage.removeItem("relay-demo-access-view")');
+    expect(guard).toContain('window.localStorage.removeItem("relay-demo-access-view")');
     expect(terminal).not.toContain("Preview access role");
     expect(terminal).not.toContain("relay-demo-access-view");
     expect(shell).not.toContain("isLocalRolePreviewEnabled");
@@ -118,5 +120,7 @@ describe("access groups", () => {
 
   it("lets Workshop open individual machine records for reviewed InspHire context", () => {
     expect(canAccessPath("workshop", "/assets/10000000-0000-4000-8000-000000000001")).toBe(true);
+    expect(canAccessPath("transport", "/assets/10000000-0000-4000-8000-000000000001")).toBe(true);
+    expect(canAccessPath("office", "/assets/10000000-0000-4000-8000-000000000001")).toBe(true);
   });
 });

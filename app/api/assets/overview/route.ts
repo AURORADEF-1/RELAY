@@ -9,7 +9,7 @@ import {jcbError,jcbJson} from '@/lib/integrations/jcb/server';
 
 export const maxDuration=60;
 export async function GET(request:NextRequest){try{
- const auth=await authorizeAssets(request,true),now=Date.now(),db=operationsDatabase();
+ const auth=await authorizeAssets(request,true,['admin','workshop','transport','office','assetcare']),now=Date.now(),db=operationsDatabase();
  const [{registry,allowed},events,flags]=await Promise.all([
   ownership(db),loadYardEvents(auth.supabase,now,request.signal),db.from('fleet_asset_flags').select('id,asset_key,label,reason,created_at,machine_id').is('resolved_at',null).order('created_at',{ascending:false}).limit(2000)
  ]);

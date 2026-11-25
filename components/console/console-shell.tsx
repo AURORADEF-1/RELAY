@@ -225,7 +225,7 @@ export function ConsoleShell({
   >([]);
   const [isCommandSearchFocused, setIsCommandSearchFocused] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const canPreviewRole = authenticatedIsAdmin;
+  const canPreviewRole = assignedAccessGroup === "admin";
   const hasAssignedAccessGroup = assignedAccessGroup !== null;
   const effectiveAccessGroup: AccessGroupId = canPreviewRole
     ? demoAccessView === "front-counter"
@@ -256,6 +256,12 @@ export function ConsoleShell({
         setSignedInUserName(displayName || user?.email?.trim() || "Signed in");
         setIsFrontCounter(accessIsFrontCounter);
         setAssignedAccessGroup(accessGroup);
+
+        if (accessGroup !== "admin") {
+          window.localStorage.removeItem("relay-demo-access-view");
+          window.dispatchEvent(new Event("relay-demo-access-view-change"));
+          setDemoAccessView("admin");
+        }
 
         if (!user) {
           setHasWorkflowAccess(false);

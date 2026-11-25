@@ -85,7 +85,10 @@ export function AuthGuard({
           return;
         }
 
-        const previewRole = isAdmin
+        if (accessGroup !== "admin") {
+          window.localStorage.removeItem("relay-demo-access-view");
+        }
+        const previewRole = accessGroup === "admin"
           ? window.localStorage.getItem("relay-demo-access-view")
           : null;
         const effectiveIsAdmin = previewRole

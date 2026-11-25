@@ -11,9 +11,10 @@ export async function authorizeJcb(request: NextRequest, adminOnly = false, prov
   if (!auth.ok) throw new JcbError(auth.error, auth.status);
   const enabled = provider === "takeuchi" ? process.env.TAKEUCHI_ENABLED : provider === "jcb" ? process.env.JCB_LIVELINK_ENABLED : process.env.TRACKUNIT_ENABLED;
   if (enabled !== "true") throw new JcbError(`${provider === "takeuchi" ? "Takeuchi Track" : provider === "jcb" ? "JCB LiveLink" : "Manitou Track"} is not enabled yet.`, 503);
-  const { data: profile, error } = await auth.supabase.from("profiles").select("role").eq("id", auth.user.id).single();
+  const { data: profile, error } = await auth.supabase.from("profiles").select("role,access_group").eq("id", auth.user.id).single();
   if (error) throw new JcbError("Unable to check LiveLink access.", 503);
-  const admin = profile.role === "admin";
+  const assignedAccessGroup = typeof profile.access_group === "string" ? profile.access_group : null;
+  const admin = assignedAccessGroup ? assignedAccessGroup === "admin" : profile.role === "admin";
   if (adminOnly && !admin) throw new JcbError("Admin access is required.", 403);
   if (!admin) {
     const access = await auth.supabase.from("jcb_livelink_access").select("user_id").eq("user_id", auth.user.id).eq("enabled", true).maybeSingle();

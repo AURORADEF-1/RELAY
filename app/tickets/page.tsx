@@ -37,7 +37,7 @@ export default function SupportTicketsPage() {
     const supabase = getSupabaseClient();
     if (!supabase) { setLoading(false); return; }
     const session = await getCurrentUserWithRole(supabase);
-    const previewAccessGroup = session.isAdmin
+    const previewAccessGroup = session.accessGroup === "admin"
       ? window.localStorage.getItem("relay-demo-access-view")
       : null;
     const effectiveIsAdmin = isEffectiveAdminForPreview(session.isAdmin, previewAccessGroup);
