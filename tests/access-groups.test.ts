@@ -15,6 +15,7 @@ describe("access groups", () => {
     expect(canAccessPath("fitter", "/fleet/register")).toBe(false);
     expect(canAccessPath("workshop", "/incidents/tasks/completed")).toBe(true);
     expect(canAccessPath("workshop", "/console")).toBe(true);
+    expect(canAccessPath("workshop", "/submit")).toBe(true);
     expect(canAccessPath("workshop", "/staff")).toBe(true);
     expect(canAccessPath("office", "/staff")).toBe(true);
     expect(canAccessPath("transport", "/staff")).toBe(true);

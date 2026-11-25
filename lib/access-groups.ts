@@ -53,7 +53,7 @@ const exactGroupRoutes: Partial<Record<AccessGroupId, string[]>> = {
 
 const prefixGroupRoutes: Partial<Record<AccessGroupId, string[]>> = {
   fitter: ["/submit", "/requests", "/tasks", "/tickets/", "/fleet/map"],
-  workshop: ["/requests", "/tickets/", "/incidents", "/assets/", "/fleet/map", "/reports"],
+  workshop: ["/submit", "/requests", "/tickets/", "/incidents", "/assets/", "/fleet/map", "/reports"],
   parts: [
     "/admin",
     "/console",
