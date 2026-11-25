@@ -5,7 +5,7 @@ import {JcbError} from '@/lib/integrations/jcb/client';
 const kinds=['movement','yard_arrival','yard_departure','fault','not_checked_in','data_unavailable','sign_watch'];
 type ItemRow={id:string;machine_id:string;provider:string;kind:string;title:string;detail:string;occurred_at:string;created_at:string;payload:Record<string,unknown>};
 export async function GET(request:NextRequest){try{
- const auth=await authorizeAssets(request,true),kind=request.nextUrl.searchParams.get('kind'),fleet=request.nextUrl.searchParams.get('fleet')?.trim()??'',offset=Number(request.nextUrl.searchParams.get('offset')??0),before=request.nextUrl.searchParams.get('before')??new Date().toISOString();
+ const auth=await authorizeAssets(request,true,['admin','transport','office','workshop']),kind=request.nextUrl.searchParams.get('kind'),fleet=request.nextUrl.searchParams.get('fleet')?.trim()??'',offset=Number(request.nextUrl.searchParams.get('offset')??0),before=request.nextUrl.searchParams.get('before')??new Date().toISOString();
  if(kind&&!kinds.includes(kind)||fleet.length>100||!Number.isInteger(offset)||offset<0||offset>10000||!Number.isFinite(Date.parse(before)))throw new JcbError('Invalid inbox filter.',400);
  if(request.nextUrl.searchParams.get('summary')==='true'){const count=await auth.supabase.rpc('asset_inbox_unread_count');if(count.error)throw new JcbError('Inbox count unavailable.',503);return jcbJson({unread:Number(count.data)});}
  if(fleet){
@@ -31,7 +31,7 @@ export async function GET(request:NextRequest){try{
  return jcbJson({rows:rows.map((r:{id:string;machine_id:string})=>({...r,machine:machines.data?.find(m=>m.id===r.machine_id),notes:notes.data?.filter(n=>n.event_id===r.id)})),next:r.data.length>50?offset+50:null,before,enabled:process.env.ASSET_INBOX_ENABLED==='true',unread:typeof count==='number'?count:Number(count.data)});
  }catch(e){return jcbError(e);}}
 export async function POST(request:NextRequest){try{
- const auth=await authorizeAssets(request,true),body=await request.json().catch(()=>null);
+ const auth=await authorizeAssets(request,true,['admin','transport','office','workshop']),body=await request.json().catch(()=>null);
  if(body?.action==='acknowledge_all'){
   const kind=typeof body.kind==='string'&&body.kind?body.kind:null;
   if(kind&&!kinds.includes(kind))throw new JcbError('Invalid inbox filter.',400);

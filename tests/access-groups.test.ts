@@ -79,6 +79,12 @@ describe("access groups", () => {
     expect(canUsePage(false, "fitter", "/fleet/register")).toBe(false);
   });
 
+  it("keeps Asset Alerts on the shared group guard instead of the legacy admin-only guard", () => {
+    const page = readFileSync(resolve(process.cwd(), "app/assets/inbox/page.tsx"), "utf8");
+    expect(page).toContain("<AuthGuard>");
+    expect(page).not.toContain('requiredRole="admin"');
+  });
+
   it("keeps Workshop Live Queue access aligned with console navigation", () => {
     const shell = readFileSync(
       resolve(process.cwd(), "components/console/console-shell.tsx"),
