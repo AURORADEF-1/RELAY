@@ -29,6 +29,7 @@ import {
   shouldRetryWithoutUrgentFields,
 } from "@/lib/ticket-urgency";
 import { getSupabaseClient } from "@/lib/supabase";
+import { canViewAllRequests } from "@/lib/access-groups";
 
 type Ticket = {
   id: string;
@@ -57,7 +58,8 @@ type Ticket = {
 const REQUESTS_VIEW_STORAGE_KEY = "relay-requester-requests-view-mode";
 
 export default function RequestsPage() {
-  const { requesterUnreadCount, adminBadgeCount, isAdmin } = useNotifications();
+  const { requesterUnreadCount, adminBadgeCount } = useNotifications();
+  const [hasSharedRequestView, setHasSharedRequestView] = useState(false);
   const [viewMode, setViewMode] = useState<"standard" | "dynamic">(() => {
     if (typeof window === "undefined") {
       return "standard";
@@ -90,7 +92,7 @@ export default function RequestsPage() {
       return;
     }
 
-    const { user, isAdmin } = await getCurrentUserWithRole(supabase);
+    const { user, isAdmin, accessGroup } = await getCurrentUserWithRole(supabase);
 
     if (!user) {
       setTickets([]);
@@ -99,12 +101,15 @@ export default function RequestsPage() {
       return;
     }
 
+    const canSearchAll = canViewAllRequests(isAdmin, accessGroup);
+    setHasSharedRequestView(canSearchAll);
+
     let query = supabase
       .from("tickets")
       .select("*")
       .in("status", activeTicketStatuses);
 
-    if (!isAdmin) {
+    if (!canSearchAll) {
       query = query.or(`user_id.eq.${user.id},visible_to_user_id.eq.${user.id}`);
     }
 
@@ -116,7 +121,7 @@ export default function RequestsPage() {
         .select("*")
         .in("status", activeTicketStatuses);
 
-      if (!isAdmin) {
+      if (!canSearchAll) {
         fallbackQuery = fallbackQuery.or(`user_id.eq.${user.id},visible_to_user_id.eq.${user.id}`);
       }
 
@@ -323,8 +328,8 @@ export default function RequestsPage() {
       <ConsoleShell
         shellClassName="console-shell-requester"
         contentClassName="requester-requests-content"
-        eyebrow={isAdmin ? "AssetCare+ operations" : "AssetCare+ requester"}
-        title={isAdmin ? "Request search" : "My requests"}
+        eyebrow={hasSharedRequestView ? "AssetCare+ operations" : "AssetCare+ requester"}
+        title={hasSharedRequestView ? "Request search" : "My requests"}
         searchValue={searchQuery}
         searchPlaceholder="Search jobs, machines or parts"
         onSearchChange={setSearchQuery}
@@ -362,14 +367,14 @@ export default function RequestsPage() {
                 Requester Dashboard
               </div>
               <h1 className="requester-dashboard-title break-words text-3xl font-semibold tracking-[-0.04em] sm:text-5xl">
-                {isAdmin ? "Smart Search" : "My Requests"}
-                <NotificationBadge count={isAdmin ? adminBadgeCount : requesterUnreadCount} />
+                {hasSharedRequestView ? "Smart Search" : "My Requests"}
+                <NotificationBadge count={hasSharedRequestView ? adminBadgeCount : requesterUnreadCount} />
               </h1>
               <p className="requester-dashboard-copy text-base leading-8">
                 Track every active parts request, see collection locations and open a
                 ticket for its latest update.
               </p>
-              {!isAdmin ? (
+              {!hasSharedRequestView ? (
                 <div className="requester-primary-actions">
                   <Link href="/submit" className="requester-new-request-button">
                     <ConsoleIcon name="ticket" className="h-4 w-4" />

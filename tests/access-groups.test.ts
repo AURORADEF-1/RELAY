@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { accessGroupHome, canAccessPath, canUsePage, normalizeAccessGroup } from "@/lib/access-groups";
+import { accessGroupHome, canAccessPath, canUsePage, canViewAllRequests, normalizeAccessGroup } from "@/lib/access-groups";
 
 describe("access groups", () => {
   it("normalizes stored groups safely", () => {
@@ -116,6 +116,15 @@ describe("access groups", () => {
     expect(canUsePage(true, "parts", "/control/users")).toBe(false);
     expect(canUsePage(true, "fitter", "/control/users")).toBe(false);
     expect(canUsePage(true, null, "/control/users")).toBe(true);
+  });
+
+  it("keeps the shared request search for operational groups without granting admin", () => {
+    expect(canViewAllRequests(false, "workshop")).toBe(true);
+    expect(canViewAllRequests(false, "parts")).toBe(true);
+    expect(canViewAllRequests(false, "office")).toBe(true);
+    expect(canViewAllRequests(false, "transport")).toBe(true);
+    expect(canViewAllRequests(false, "fitter")).toBe(false);
+    expect(canViewAllRequests(false, "assetcare")).toBe(false);
   });
 
   it("lets Workshop open individual machine records for reviewed InspHire context", () => {

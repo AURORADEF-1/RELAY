@@ -93,6 +93,21 @@ export function canUsePage(
   return accessGroup ? canAccessPath(accessGroup, pathname) : isAdmin;
 }
 
+const sharedRequestGroups: AccessGroupId[] = [
+  "admin",
+  "parts",
+  "workshop",
+  "office",
+  "transport",
+];
+
+export function canViewAllRequests(
+  isAdmin: boolean,
+  accessGroup: AccessGroupId | null,
+) {
+  return accessGroup ? sharedRequestGroups.includes(accessGroup) : isAdmin;
+}
+
 export function accessGroupHome(group: AccessGroupId) {
   if (group === "admin") return "/console";
   if (group === "front_counter") return "/terminal";
