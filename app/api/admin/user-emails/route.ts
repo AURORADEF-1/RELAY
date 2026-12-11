@@ -36,9 +36,15 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json().catch(() => ({})) as { userId?: string; email?: string; fullName?: string; role?: string; interfaceMode?: string; accessGroup?: string; accountStatus?: string };
     const email = body.email?.trim().toLowerCase() || null;
     const fullName = body.fullName?.trim() || null;
-    const role = body.role?.trim().toLowerCase();
+    const requestedRole = body.role?.trim().toLowerCase();
     const interfaceMode = body.interfaceMode?.trim().toLowerCase();
     const accessGroup = body.accessGroup?.trim().toLowerCase() || null;
+    // Access group is the permission source of truth, but older RLS policies and
+    // server routes still read profiles.role. Keep both fields synchronized so
+    // an Admin assignment cannot render the Admin UI while returning requester data.
+    const role = accessGroup
+      ? accessGroup === "admin" ? "admin" : "requester"
+      : requestedRole;
     const accountStatus = body.accountStatus?.trim().toLowerCase();
     if (!body.userId) return NextResponse.json({ error: "Choose a user account." }, { status: 400 });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
