@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { recordAdminHealthEvent } from "@/lib/admin-health";
-import { isLocalDemoMode, isLocalRolePreviewEnabled } from "@/lib/demo-mode";
+import { isLocalDemoMode } from "@/lib/demo-mode";
 import {
   clearCurrentUserWithRoleCache,
   getCurrentUserWithRole,
 } from "@/lib/profile-access";
 import { getSupabaseClient } from "@/lib/supabase";
 import { accessGroupHome, canAccessPath } from "@/lib/access-groups";
+import { isAuthSessionError, loginRedirectPath } from "@/lib/auth-session-error";
 import "./auth-guard.css";
 
 export function AuthGuard({
@@ -27,6 +28,18 @@ export function AuthGuard({
 
   useEffect(() => {
     let isMounted = true;
+
+    async function returnToLogin(reason?: "daily" | "expired") {
+      const supabase = getSupabaseClient();
+      try {
+        await supabase?.auth.signOut({ scope: "local" });
+      } catch {
+        // A missing server session is already signed out; continue to login.
+      }
+      clearCurrentUserWithRoleCache();
+      const requestedPath = `${window.location.pathname}${window.location.search}`;
+      window.location.replace(loginRedirectPath(requestedPath, reason));
+    }
 
     async function checkSession() {
       if (isLocalDemoMode) {
@@ -48,7 +61,7 @@ export function AuthGuard({
       }
 
       try {
-        const { user, isAdmin, isFrontCounter, accessGroup } = await getCurrentUserWithRole(supabase, {
+        const { user, isAdmin, isFrontCounter, accessGroup, isAccountDisabled, isSessionExpired } = await getCurrentUserWithRole(supabase, {
           forceFresh: true,
         });
 
@@ -57,12 +70,25 @@ export function AuthGuard({
         }
 
         if (!user) {
-          clearCurrentUserWithRoleCache();
-          router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+          await returnToLogin("expired");
           return;
         }
 
-        const previewRole = isLocalRolePreviewEnabled
+        if (isAccountDisabled || isSessionExpired) {
+          if (isAccountDisabled) {
+            await supabase.auth.signOut({ scope: "local" });
+            clearCurrentUserWithRoleCache();
+            window.location.replace(`/login?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}&reason=disabled`);
+          } else {
+            await returnToLogin("daily");
+          }
+          return;
+        }
+
+        if (accessGroup !== "admin") {
+          window.localStorage.removeItem("relay-demo-access-view");
+        }
+        const previewRole = accessGroup === "admin"
           ? window.localStorage.getItem("relay-demo-access-view")
           : null;
         const effectiveIsAdmin = previewRole
@@ -101,6 +127,11 @@ export function AuthGuard({
         setIsChecking(false);
       } catch (error) {
         if (!isMounted) {
+          return;
+        }
+
+        if (isAuthSessionError(error)) {
+          await returnToLogin("expired");
           return;
         }
 

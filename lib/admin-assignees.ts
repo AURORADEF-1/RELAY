@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import {
   CORE_ADMIN_OPERATOR_OPTIONS,
+  canonicalizeAdminOperatorName,
   isReportableAdminOperatorName,
   normalizeAdminOperatorName,
 } from "@/lib/admin-operators";
@@ -18,7 +19,7 @@ type AdminProfileRow = {
 };
 
 export function getAdminAssignmentLabel(value: string) {
-  const normalized = normalizeAdminOperatorName(value);
+  const normalized = canonicalizeAdminOperatorName(value);
   const comparable = normalized.toLowerCase();
   const coreName = CORE_ADMIN_OPERATOR_OPTIONS.find((name) => {
     const core = name.toLowerCase();

@@ -45,15 +45,17 @@ export const accessGroupDescriptions: Record<AccessGroupId, string> = {
 const exactGroupRoutes: Partial<Record<AccessGroupId, string[]>> = {
   front_counter: ["/terminal", "/wallboard"],
   fitter: ["/fleet"],
-  workshop: ["/console", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler"],
-  transport: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/reports"],
-  office: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/reports"],
+  workshop: ["/console", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/staff"],
+  transport: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/staff", "/reports"],
+  office: ["/console", "/requests", "/assets", "/assets/inbox", "/fleet", "/fleet/map", "/fleet/register", "/fleet/trips", "/fleet/scheduler", "/staff", "/reports"],
   assetcare: ["/assets", "/fleet", "/fleet/map", "/fleet/register"],
 };
 
 const prefixGroupRoutes: Partial<Record<AccessGroupId, string[]>> = {
   fitter: ["/submit", "/requests", "/tasks", "/tickets/", "/fleet/map"],
-  workshop: ["/requests", "/tickets/", "/incidents", "/assets/", "/fleet/map", "/reports"],
+  workshop: ["/submit", "/requests", "/tickets/", "/incidents", "/assets/", "/fleet/map", "/reports"],
+  transport: ["/assets/"],
+  office: ["/assets/"],
   parts: [
     "/admin",
     "/console",
@@ -73,7 +75,7 @@ const prefixGroupRoutes: Partial<Record<AccessGroupId, string[]>> = {
 
 export function canAccessPath(group: AccessGroupId, pathname: string) {
   if (group === "admin") return true;
-  if (pathname === "/" || pathname === "/login") return true;
+  if (pathname === "/" || pathname === "/login" || pathname === "/settings") return true;
   if (exactGroupRoutes[group]?.includes(pathname)) return true;
   return Boolean(prefixGroupRoutes[group]?.some((prefix) =>
     pathname === prefix || (prefix.endsWith("/") ? pathname.startsWith(prefix) : pathname.startsWith(`${prefix}/`)),
@@ -89,6 +91,21 @@ export function canUsePage(
   // legacy profile role remains a fallback only for accounts which have not
   // yet been assigned to a group.
   return accessGroup ? canAccessPath(accessGroup, pathname) : isAdmin;
+}
+
+const sharedRequestGroups: AccessGroupId[] = [
+  "admin",
+  "parts",
+  "workshop",
+  "office",
+  "transport",
+];
+
+export function canViewAllRequests(
+  isAdmin: boolean,
+  accessGroup: AccessGroupId | null,
+) {
+  return accessGroup ? sharedRequestGroups.includes(accessGroup) : isAdmin;
 }
 
 export function accessGroupHome(group: AccessGroupId) {

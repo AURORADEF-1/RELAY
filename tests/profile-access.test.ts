@@ -75,4 +75,21 @@ describe("RELAY profile access", () => {
     expect(first).toEqual(second);
     expect(first.user?.id).toBe("user-1");
   });
+
+  it("uses the assigned access group over conflicting legacy role and interface flags", async () => {
+    const getUser = vi.fn(async () => ({ data: { user: { id: "user-2" } }, error: null }));
+    const maybeSingle = vi.fn(async () => ({
+      data: { role: "admin", full_name: "Workshop user", interface_mode: "front_counter", access_group: "workshop" },
+      error: null,
+    }));
+    const supabase = {
+      auth: { getUser },
+      from: vi.fn(() => ({ select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })) })),
+    } as unknown as SupabaseClient;
+
+    const result = await getCurrentUserWithRole(supabase, { forceFresh: true });
+    expect(result.accessGroup).toBe("workshop");
+    expect(result.isAdmin).toBe(false);
+    expect(result.isFrontCounter).toBe(false);
+  });
 });

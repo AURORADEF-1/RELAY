@@ -122,7 +122,7 @@ describe("operator period comparison", () => {
     expect(analytics.previousClosedJobs).toBe(1);
   });
 
-  it("combines Samantha's account alias into one reporting operator", () => {
+  it("combines Sami Cain's historic and account aliases into one reporting operator", () => {
     const snapshot = buildSnapshot({
       tickets: [
         ticket({
@@ -142,8 +142,8 @@ describe("operator period comparison", () => {
       ],
     });
 
-    const analytics = buildReportAnalytics(snapshot, july, ["Samantha", "samanthac.admin"]);
-    const samanthaRows = analytics.operators.filter((operator) => operator.name === "Samantha");
+    const analytics = buildReportAnalytics(snapshot, july, ["Samantha", "samanthac.admin", "Sami Cain"]);
+    const samanthaRows = analytics.operators.filter((operator) => operator.name === "Sami Cain");
 
     expect(samanthaRows).toHaveLength(1);
     expect(samanthaRows[0]).toMatchObject({
@@ -151,8 +151,8 @@ describe("operator period comparison", () => {
       newAssigned: 2,
     });
     expect(analytics.closedJobs.map((job) => job.operator)).toEqual([
-      "Samantha",
-      "Samantha",
+      "Sami Cain",
+      "Sami Cain",
     ]);
   });
 });

@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {assetGroupKeys,applyAssetGroups,hasFiveDigitFleetNumber} from '@/lib/fleet-map/groups';
+import {assetGroupKeys,assetGroupOverrideKeys,applyAssetGroups,hasFiveDigitFleetNumber} from '@/lib/fleet-map/groups';
 import {defaults,filterFleet,readPreferences} from '@/lib/fleet-map/preferences';
 import type {LinkedJcbMachine} from '@/lib/integrations/jcb/types';
 const machine:LinkedJcbMachine={source:'assetcare',pin:'test',equipmentId:'12345 - excavator',model:'Excavator',relay:null,match:'unmatched',position:null};
@@ -20,6 +20,14 @@ it('normalizes registrations, avoids ambiguous matches and preserves unknown cla
  const groups=[{lookup_hash:assetGroupKeys(machine.equipmentId)[0],cost_centre:'Stock',category:'Stock'},{lookup_hash:assetGroupKeys(machine.equipmentId)[1],cost_centre:'Plant',category:'Plant'}];
  expect(applyAssetGroups([machine],groups)[0]).toMatchObject({assetGroup:'Unmatched',assetCategory:'Unclassified'});
  expect(assetGroupKeys('8.61327E+14')).toHaveLength(1);
+});
+it('uses a manual override ahead of an imported registration classification',()=>{
+ const vehicle={...machine,equipmentId:'AO20 CXS - Vauxhall Corsa - Mervyn Lambert'};
+ const groups=[
+  {lookup_hash:assetGroupKeys(vehicle.equipmentId)[1],cost_centre:'Plant Office',category:'People'},
+  {lookup_hash:assetGroupOverrideKeys(vehicle.equipmentId)[1],cost_centre:'Non Shared',category:'People'},
+ ];
+ expect(applyAssetGroups([vehicle],groups)[0]).toMatchObject({assetGroup:'Non Shared',assetCategory:'People'});
 });
 it('combines group, type and brand filters without breaking saved older preferences',()=>{
  const m={...machine,assetGroup:'Plant',assetCategory:'Plant'};

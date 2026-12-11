@@ -372,7 +372,9 @@ function AssignmentNotice({
     <aside className="console-assignment-notice" role="status" aria-live="polite">
       <span className="console-assignment-notice-icon" aria-hidden="true">✓</span>
       <div>
-        <strong>Job {notice.jobNumber} is now assigned to {notice.assigneeLabel}</strong>
+        <strong>
+          Job {notice.jobNumber} {notice.assignmentRetained ? "remains assigned to" : "is now assigned to"} {notice.assigneeLabel}
+        </strong>
         <p>{notice.mode === "note" ? "The note was added to the activity chain." : "The status change was saved."}</p>
       </div>
       <button type="button" onClick={onDismiss} aria-label="Dismiss assignment confirmation">

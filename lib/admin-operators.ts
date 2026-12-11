@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const CORE_ADMIN_OPERATOR_OPTIONS = ["Scott", "Tom", "George", "Samantha"] as const;
+export const CORE_ADMIN_OPERATOR_OPTIONS = ["Scott", "Tom", "George", "Sami Cain"] as const;
 
 export type AdminOperatorName = (typeof CORE_ADMIN_OPERATOR_OPTIONS)[number];
 
@@ -12,7 +12,8 @@ const EXCLUDED_ADMIN_OPERATOR_NAMES = new Set([
 ]);
 
 const ADMIN_OPERATOR_REPORTING_ALIASES = new Map([
-  ["samanthac.admin", "Samantha"],
+  ["samanthac.admin", "Sami Cain"],
+  ["samantha", "Sami Cain"],
 ]);
 
 export type AdminOperatorRecord = {

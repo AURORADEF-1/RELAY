@@ -4,21 +4,24 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { accessGroupIds, accessGroupLabels } from "@/lib/access-groups";
 import { getSupabaseAccessToken } from "@/lib/supabase";
 
-type Profile = { id: string; full_name: string | null; role: string | null; email: string | null; interface_mode: string | null; access_group: string | null; last_sign_in_at: string | null };
-type Draft = { fullName: string; email: string; role: string; interfaceMode: string; accessGroup: string };
-type SortKey = "fullName" | "email" | "accessGroup" | "lastLogin";
+type Profile = { id: string; username: string | null; full_name: string | null; role: string | null; email: string | null; interface_mode: string | null; access_group: string | null; account_status: string | null; last_sign_in_at: string | null };
+type Draft = { fullName: string; email: string; role: string; interfaceMode: string; accessGroup: string; accountStatus: "active" | "disabled" };
+type PasswordDraft = { password: string; confirmation: string };
+type SortKey = "username" | "fullName" | "accessGroup" | "lastLogin";
 
 const sortOptions: { key: SortKey; label: string }[] = [
-  { key: "fullName", label: "Display name" },
-  { key: "email", label: "Contact email" },
-  { key: "accessGroup", label: "Access group" },
-  { key: "lastLogin", label: "Last login" },
+  { key: "username", label: "Username" },
+  { key: "fullName", label: "Display Name" },
+  { key: "accessGroup", label: "Access Group" },
+  { key: "lastLogin", label: "Last Login" },
 ];
 
 export function AdminUserEmailPanel() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [saving, setSaving] = useState<string | null>(null);
+  const [passwordDrafts, setPasswordDrafts] = useState<Record<string, PasswordDraft>>({});
+  const [passwordUserId, setPasswordUserId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("fullName");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -28,7 +31,7 @@ export function AdminUserEmailPanel() {
       const response = await fetch("/api/admin/user-emails", { headers: { Authorization: `Bearer ${token}` } });
       const result = await response.json() as { profiles?: Profile[]; error?: string };
       if (!response.ok) throw new Error(result.error || "Unable to load user accounts.");
-      const rows = result.profiles ?? []; setProfiles(rows); setDrafts(Object.fromEntries(rows.map((row) => [row.id, { fullName: row.full_name ?? "", email: row.email ?? "", role: row.role ?? "requester", interfaceMode: row.interface_mode ?? "standard", accessGroup: accessGroupIds.includes(row.access_group as (typeof accessGroupIds)[number]) ? row.access_group ?? "" : "" }])));
+      const rows = result.profiles ?? []; setProfiles(rows); setDrafts(Object.fromEntries(rows.map((row) => [row.id, { fullName: row.full_name ?? "", email: row.email ?? "", role: row.role ?? "requester", interfaceMode: row.interface_mode ?? "standard", accessGroup: accessGroupIds.includes(row.access_group as (typeof accessGroupIds)[number]) ? row.access_group ?? "" : "", accountStatus: row.account_status === "disabled" ? "disabled" : "active" }])));
     } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to load user accounts."); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -41,8 +44,8 @@ export function AdminUserEmailPanel() {
     }
     const leftDraft = drafts[left.id];
     const rightDraft = drafts[right.id];
-    const leftValue = leftDraft?.[sortKey] ?? "";
-    const rightValue = rightDraft?.[sortKey] ?? "";
+    const leftValue = sortKey === "username" ? left.username ?? "" : leftDraft?.[sortKey] ?? "";
+    const rightValue = sortKey === "username" ? right.username ?? "" : rightDraft?.[sortKey] ?? "";
     return leftValue.localeCompare(rightValue, "en-GB", { sensitivity: "base", numeric: true }) * (sortDirection === "asc" ? 1 : -1);
   }), [drafts, profiles, sortDirection, sortKey]);
 
@@ -58,9 +61,29 @@ export function AdminUserEmailPanel() {
       const response = await fetch("/api/admin/user-emails", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ userId, ...drafts[userId] }) });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Unable to save the email.");
-      setNotice("User account updated."); await load();
+      setNotice("User Account Updated."); await load();
     } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to save the email."); }
     finally { setSaving(null); }
+  }
+
+  async function setPassword(userId: string) {
+    const draft = passwordDrafts[userId] ?? { password: "", confirmation: "" };
+    if (draft.password.length < 12) { setNotice("Password Must Be At Least 12 Characters."); return; }
+    if (draft.password !== draft.confirmation) { setNotice("Password Confirmation Does Not Match."); return; }
+    setPasswordUserId(userId); setNotice("");
+    try {
+      const token = await getSupabaseAccessToken();
+      const response = await fetch("/api/admin/user-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId, password: draft.password }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Unable To Update The Password.");
+      setPasswordDrafts((current) => ({ ...current, [userId]: { password: "", confirmation: "" } }));
+      setNotice("Password Updated.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Unable To Update The Password."); }
+    finally { setPasswordUserId(null); }
   }
 
   return <section className="aurora-section admin-control-panel">
@@ -69,11 +92,22 @@ export function AdminUserEmailPanel() {
     {notice ? <div className="mt-5 aurora-alert">{notice}</div> : null}
     <div className="admin-user-sort-bar" aria-label="Sort user accounts"><span>Sort by</span>{sortOptions.map((option) => <button key={option.key} type="button" onClick={() => changeSort(option.key)} className={sortKey === option.key ? "is-active" : ""} aria-pressed={sortKey === option.key}>{option.label}{sortKey === option.key ? <b aria-hidden="true">{sortDirection === "asc" ? "↑" : "↓"}</b> : null}</button>)}</div>
     <div className="mt-3 grid gap-3">{sortedProfiles.map((profile) => <div key={profile.id} className="admin-control-list-row rounded-[1.25rem] border border-[color:var(--border)] bg-[color:var(--background-panel-strong)] p-4">
-      <div className="admin-user-account-grid"><label>Display name<input value={drafts[profile.id]?.fullName ?? ""} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], fullName: e.target.value } })} className="aurora-input" /></label>
-      <label>Contact email<input type="email" value={drafts[profile.id]?.email ?? ""} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], email: e.target.value } })} placeholder="name@company.co.uk" className="aurora-input" /></label>
-      <label>Access group<select value={drafts[profile.id]?.accessGroup ?? ""} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], accessGroup: e.target.value } })} className="aurora-select"><option value="">Legacy access (unassigned)</option>{accessGroupIds.map((group) => <option key={group} value={group}>{accessGroupLabels[group]}</option>)}</select></label>
-      <div className="admin-user-last-login"><span>Last login</span><strong>{formatLastLogin(profile.last_sign_in_at)}</strong></div>
-      <button onClick={() => void save(profile.id)} disabled={saving === profile.id} className="aurora-button-primary disabled:opacity-60">{saving === profile.id ? "Saving…" : "Save changes"}</button></div>
+      <div className="admin-user-account-grid"><div className="admin-user-readonly"><span>Username</span><strong>{profile.username || "Unavailable"}</strong></div>
+      <label>Display Name<input value={drafts[profile.id]?.fullName ?? ""} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], fullName: e.target.value } })} className="aurora-input" /></label>
+      <label>Contact Email<input type="email" value={drafts[profile.id]?.email ?? ""} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], email: e.target.value } })} placeholder="name@company.co.uk" className="aurora-input" /></label>
+      <label>Access Group<select value={drafts[profile.id]?.accessGroup ?? ""} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], accessGroup: e.target.value } })} className="aurora-select"><option value="">Legacy Access (Unassigned)</option>{accessGroupIds.map((group) => <option key={group} value={group}>{accessGroupLabels[group]}</option>)}</select></label>
+      <label>Account Status<select value={drafts[profile.id]?.accountStatus ?? "active"} onChange={(e) => setDrafts({ ...drafts, [profile.id]: { ...drafts[profile.id], accountStatus: e.target.value as "active" | "disabled" } })} className="aurora-select"><option value="active">Active</option><option value="disabled">Disabled</option></select></label>
+      <div className="admin-user-readonly"><span>Last Login</span><strong>{formatLastLogin(profile.last_sign_in_at)}</strong></div>
+      <button onClick={() => void save(profile.id)} disabled={saving === profile.id} className="aurora-button-primary disabled:opacity-60">{saving === profile.id ? "Saving…" : "Save Changes"}</button></div>
+      <details className="admin-user-password-panel">
+        <summary>Set New Password</summary>
+        <p>Existing passwords cannot be viewed. Set a replacement of at least 12 characters.</p>
+        <div className="admin-user-password-grid">
+          <label>New Password<input type="password" autoComplete="new-password" value={passwordDrafts[profile.id]?.password ?? ""} onChange={(event) => setPasswordDrafts((current) => ({ ...current, [profile.id]: { password: event.target.value, confirmation: current[profile.id]?.confirmation ?? "" } }))} className="aurora-input" /></label>
+          <label>Confirm Password<input type="password" autoComplete="new-password" value={passwordDrafts[profile.id]?.confirmation ?? ""} onChange={(event) => setPasswordDrafts((current) => ({ ...current, [profile.id]: { password: current[profile.id]?.password ?? "", confirmation: event.target.value } }))} className="aurora-input" /></label>
+          <button type="button" onClick={() => void setPassword(profile.id)} disabled={passwordUserId === profile.id} className="aurora-button-primary disabled:opacity-60">{passwordUserId === profile.id ? "Updating…" : "Update Password"}</button>
+        </div>
+      </details>
     </div>)}</div>
   </section>;
 }

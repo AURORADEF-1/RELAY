@@ -1,0 +1,21 @@
+'use client';
+import {useState} from 'react';
+import type {Trip} from './workspace';
+import {tripHistoryCsv,tripHistoryPdf} from '@/lib/trip-history/export';
+import {getSupabaseAccessToken} from '@/lib/supabase';
+
+function save(content:BlobPart,type:string,name:string){const url=URL.createObjectURL(new Blob([content],{type})),link=document.createElement('a');link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+const safe=(value:string)=>value.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,60)||'machine';
+async function withRoadNames(trips:Trip[]){
+ const points=trips.flatMap(trip=>trip.route_points),addresses=new Map<string,string|null>(),unique=[...new Map(points.map(point=>[`${point.longitude.toFixed(5)},${point.latitude.toFixed(5)}`,point])).values()];
+ const token=await getSupabaseAccessToken();if(!token)return trips;
+ const preview=window.localStorage.getItem('relay-demo-access-view'),headers={Authorization:`Bearer ${token}`,...(preview?{'x-relay-preview-access-group':preview}:{})};
+ for(let index=0;index<unique.length;index+=50){const batch=unique.slice(index,index+50),query=batch.map(point=>`${point.longitude.toFixed(5)},${point.latitude.toFixed(5)}`).join(';');try{const response=await fetch(`/api/maps/reverse-geocode?${new URLSearchParams({points:query})}`,{headers});if(!response.ok)continue;const body=await response.json() as {addresses?:unknown[]};batch.forEach((point,offset)=>addresses.set(`${point.longitude.toFixed(5)},${point.latitude.toFixed(5)}`,typeof body.addresses?.[offset]==='string'?body.addresses[offset] as string:null));}catch{/* Coordinates remain available if an address lookup fails. */}}
+ return trips.map(trip=>({...trip,route_points:trip.route_points.map(point=>({...point,address:addresses.get(`${point.longitude.toFixed(5)},${point.latitude.toFixed(5)}`)??null}))}));
+}
+
+export function TripExportMenu({machine,from,to,trips,autoPrompt=false}:{machine:string;from:string;to:string;trips:Trip[];autoPrompt?:boolean}){
+ const [busy,setBusy]=useState<'csv'|'pdf'|null>(null),[error,setError]=useState(''),[showPrompt,setShowPrompt]=useState(autoPrompt);
+ async function download(format:'csv'|'pdf'){try{setBusy(format);setError('');if(format==='csv'){const detailedTrips=await withRoadNames(trips);save(tripHistoryCsv({machine,from,to,trips:detailedTrips}),'text/csv;charset=utf-8',`${safe(machine)}_${from}_${to}.csv`);}else{const bytes=await tripHistoryPdf({machine,from,to,trips}),buffer=new ArrayBuffer(bytes.byteLength);new Uint8Array(buffer).set(bytes);save(buffer,'application/pdf',`${safe(machine)}_${from}_${to}.pdf`);}setShowPrompt(false);}catch{setError('Export could not be prepared. Please retry.');}finally{setBusy(null);}}
+ return <><details className="trip-export"><summary>Export</summary><div><button type="button" disabled={!!busy||!trips.length} onClick={()=>void download('csv')}>{busy==='csv'?'Preparing...':'CSV'}</button><button type="button" disabled={!!busy||!trips.length} onClick={()=>void download('pdf')}>{busy==='pdf'?'Preparing...':'PDF'}</button>{error&&<span role="alert">{error}</span>}</div></details>{showPrompt&&<div className="trip-export-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowPrompt(false);}}><section className="trip-export-prompt" role="dialog" aria-modal="true" aria-labelledby="trip-export-title"><button className="trip-export-close" type="button" aria-label="Close export window" onClick={()=>setShowPrompt(false)}>×</button><span className="trip-export-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></svg></span><h2 id="trip-export-title">Export selected date range</h2><p>{from.split('-').reverse().join('/')} – {to.split('-').reverse().join('/')} · {trips.length} journey{trips.length===1?'':'s'}</p><small>Download the loaded journey data for {machine}.</small><div><button type="button" disabled={!!busy||!trips.length} onClick={()=>void download('csv')}>{busy==='csv'?'Preparing CSV…':'Download CSV'}</button><button type="button" disabled={!!busy||!trips.length} onClick={()=>void download('pdf')}>{busy==='pdf'?'Preparing PDF…':'Download PDF'}</button></div>{error&&<span className="trip-export-error" role="alert">{error}</span>}</section></div>}</>;
+}

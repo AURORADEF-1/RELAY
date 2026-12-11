@@ -4,6 +4,7 @@ import {JcbError} from '@/lib/integrations/jcb/client';
 import {jcbError} from '@/lib/integrations/jcb/server';
 import {ukMidnight} from '@/lib/plant-wallboard/model';
 import {tripMachinesForViewer,type TripMachine} from '@/lib/trip-history/machines';
+import {tripCache,tripCacheScope} from '@/lib/trip-history/cache';
 
 export const maxDuration=60;
 type JsonRecord=Record<string,unknown>;
@@ -15,6 +16,8 @@ const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 const minimumTripDistanceKm=.03*1.609344;
 const nextDay=(day:string)=>new Date(Date.parse(`${day}T12:00:00Z`)+86400000).toISOString().slice(0,10);
 const boundary=(value:string|null,end:boolean,otherwise:number)=>value&&dayPattern.test(value)?ukMidnight(end?nextDay(value):value):value?Date.parse(value):otherwise;
+const radians=(value:number)=>value*Math.PI/180;
+const segmentKm=(a:JsonRecord,b:JsonRecord)=>{const lat1=number(a.latitude),lon1=number(a.longitude),lat2=number(b.latitude),lon2=number(b.longitude);if(lat1===null||lon1===null||lat2===null||lon2===null)return 0;const dLat=radians(lat2-lat1),dLon=radians(lon2-lon1),h=Math.sin(dLat/2)**2+Math.cos(radians(lat1))*Math.cos(radians(lat2))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));};
 
 async function archivedTrips(db:ReturnType<typeof operationsDatabase>,owner:string,start:number,end:number,asset:string|null,search:string|null){
  let assetIds=asset?[asset]:[];
@@ -75,6 +78,37 @@ async function searchedTrips(db:ReturnType<typeof operationsDatabase>,owner:stri
  return {trips:[...trips.values()].sort((a,b)=>String(b.ended_at).localeCompare(String(a.ended_at))),archive_start:archiveStart,latest_saved:latestSaved};
 }
 
+async function addSpeedingEvents(db:ReturnType<typeof operationsDatabase>,owner:string,asset:string,start:number,end:number,data:{trips?:unknown}){
+ if(!Array.isArray(data.trips)||!data.trips.length)return;
+ const result=await db.rpc('staff_history_events',{p_id:asset,p_owner:owner,p_start:new Date(start).toISOString(),p_end:new Date(end).toISOString()});
+ if(result.error||!result.data||typeof result.data!=='object')return;
+ const events=Array.isArray((result.data as {events?:unknown}).events)?(result.data as {events:unknown[]}).events:[];
+ for(const rawEvent of events){
+  const event=record(rawEvent),occurredAt=date(event.occurred_at),speedKph=number(event.speed_kph),limitKph=number(event.limit_kph);
+  if(event.kind!=='speeding'||!occurredAt||speedKph===null||limitKph===null||speedKph<=limitKph)continue;
+  const eventTime=Date.parse(occurredAt);
+  const trip=data.trips.map(record).find(candidate=>{const from=Date.parse(String(candidate.started_at??'')),to=Date.parse(String(candidate.ended_at??''));return Number.isFinite(from)&&Number.isFinite(to)&&eventTime>=from&&eventTime<=to;});
+  if(!trip||!Array.isArray(trip.route_points)||!trip.route_points.length)continue;
+  let nearest:JsonRecord|null=null,nearestGap=Number.POSITIVE_INFINITY;
+  for(const rawPoint of trip.route_points){const point=record(rawPoint),pointTime=Date.parse(String(point.at??'')),gap=Math.abs(pointTime-eventTime);if(Number.isFinite(pointTime)&&gap<nearestGap){nearest=point;nearestGap=gap;}}
+  if(!nearest||nearestGap>5*60_000)continue;
+  nearest.speeding=true;nearest.speed_kph=speedKph;nearest.speed_limit_kph=limitKph;nearest.speeding_event_at=occurredAt;
+ }
+}
+
+async function addOpenJourney(db:ReturnType<typeof operationsDatabase>,owner:string,asset:string,start:number,end:number,data:{trips?:unknown}){
+ if(!Array.isArray(data.trips)||end<Date.now()-24*60*60_000)return;
+ const completed=data.trips.map(record),latestCompleted=Math.max(start,...completed.map(trip=>Date.parse(String(trip.ended_at??''))).filter(Number.isFinite));
+ const scanStart=Math.max(start,latestCompleted+1000,Date.now()-24*60*60_000);
+ const recent=await db.from('assetcare_trip_points_recent').select('asset_name,observed_at,latitude,longitude,speed_kph,ignition,power_voltage,tracker_battery_voltage').eq('owner_id',owner).eq('asset_id',asset).gte('observed_at',new Date(scanStart-10*60_000).toISOString()).lte('observed_at',new Date(Math.min(end,Date.now()+60_000)).toISOString()).order('observed_at',{ascending:true}).limit(10000);
+ if(recent.error)return;
+ const unique=new Map<string,JsonRecord>();let assetName=asset;
+ for(const raw of recent.data??[]){const row=record(raw),at=date(row.observed_at),latitude=number(row.latitude),longitude=number(row.longitude);if(!at||Date.parse(at)<=latestCompleted||latitude===null||longitude===null)continue;assetName=text(row.asset_name)??assetName;if(!unique.has(at))unique.set(at,{at,latitude,longitude,speed_kph:number(row.speed_kph),ignition:typeof row.ignition==='boolean'?row.ignition:null,power_voltage:number(row.power_voltage),tracker_battery_voltage:number(row.tracker_battery_voltage)});}
+ const points=[...unique.values()].sort((a,b)=>String(a.at).localeCompare(String(b.at)));if(points.length<2)return;
+ const distance=points.slice(1).reduce((sum,point,index)=>sum+segmentKm(points[index],point),0);if(distance<minimumTripDistanceKm)return;
+ const first=points[0],last=points.at(-1)!;data.trips.push({id:`open:${asset}:${first.at}`,asset_id:asset,asset_name:assetName,started_at:first.at,ended_at:last.at,start_latitude:first.latitude,start_longitude:first.longitude,start_address:null,end_latitude:last.latitude,end_longitude:last.longitude,end_address:null,distance,odometer:null,speed_kph:last.speed_kph,route_points:points,in_progress:true});
+}
+
 export async function GET(request:NextRequest){try{
  const q=request.nextUrl.searchParams,now=Date.now();
  const endValue=q.get('to'),startValue=q.get('from');
@@ -88,12 +122,16 @@ export async function GET(request:NextRequest){try{
  if(asset&&asset.length>200||search&&search.length>200)throw new JcbError('Invalid asset reference.',400);
  const visible=await tripMachinesForViewer(request),allowed=new Map(visible.map(machine=>[machine.id,machine])),matches=search?visible.filter(machine=>`${machine.name} ${machine.id} ${machine.group}`.toLowerCase().includes(search)).slice(0,20):[];
  if(asset&&!allowed.has(asset))throw new JcbError('This machine is not available to your access group.',403);
- const db=operationsDatabase(),result=search?null:await db.rpc('assetcare_trip_history',{p_owner:owner,p_start:new Date(start).toISOString(),p_end:new Date(end).toISOString(),p_asset:asset});
- const data=search?await searchedTrips(db,owner,start,end,matches):result&&!result.error&&result.data&&Array.isArray(result.data.trips)?result.data:await archivedTrips(db,owner,start,end,asset,search);
- if(Array.isArray(data.trips))data.trips=data.trips.filter((trip:JsonRecord)=>{
-  const distance=number(trip.distance);
-  return distance!==null&&distance>=minimumTripDistanceKm&&(!search||`${text(trip.asset_id)??''} ${text(trip.asset_name)??''}`.toLowerCase().includes(search));
- }).sort((a:JsonRecord,b:JsonRecord)=>String(a.started_at??a.ended_at).localeCompare(String(b.started_at??b.ended_at)));
+ const db=operationsDatabase(),scope=tripCacheScope(visible.map(machine=>machine.id)),bypass=q.get('refresh')==='1',current=end>now,ttl=current?45_000:15*60_000;
+ const cached=await tripCache(`trips:${scope}:${owner}:${start}:${end}:${asset??''}:${search??''}`,ttl,async()=>{
+  const result=search?null:await db.rpc('assetcare_trip_history',{p_owner:owner,p_start:new Date(start).toISOString(),p_end:new Date(end).toISOString(),p_asset:asset});
+  const base=search?await searchedTrips(db,owner,start,end,matches):result&&!result.error&&result.data&&Array.isArray(result.data.trips)?result.data:await archivedTrips(db,owner,start,end,asset,search);
+  if(Array.isArray(base.trips))base.trips=base.trips.filter((trip:JsonRecord)=>{const distance=number(trip.distance);return distance!==null&&distance>=minimumTripDistanceKm&&(!search||`${text(trip.asset_id)??''} ${text(trip.asset_name)??''}`.toLowerCase().includes(search));}).sort((a:JsonRecord,b:JsonRecord)=>String(a.started_at??a.ended_at).localeCompare(String(b.started_at??b.ended_at)));
+  if(asset)await addSpeedingEvents(db,owner,asset,start,end,base);
+  return base;
+ },bypass);
+ const data=structuredClone(cached.value) as {trips:JsonRecord[];archive_start?:string|null;latest_saved?:string|null};
+ if(asset)await addOpenJourney(db,owner,asset,start,end,data);
  if(data.trips.length>2000)throw new JcbError('Too many trips. Choose a shorter date range.',422);
- return Response.json(data,{headers:{'Cache-Control':'private, no-store','Vary':'Authorization'}});
+ return Response.json(data,{headers:{'Cache-Control':'private, no-store','Vary':'Authorization, x-relay-preview-access-group','X-Relay-Cache':cached.status}});
  }catch(error){return jcbError(error);}}

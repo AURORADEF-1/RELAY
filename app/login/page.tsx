@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { isLocalDemoMode } from "@/lib/demo-mode";
 import { sanitizeAuthError } from "@/lib/security";
+import { loginEmailForIdentifier } from "@/lib/auth-identifier";
 import { clearCurrentUserWithRoleCache, getCurrentUserWithRole } from "@/lib/profile-access";
 import { getSupabaseClient } from "@/lib/supabase";
+import { accessGroupHome } from "@/lib/access-groups";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -37,12 +39,10 @@ export default function LoginPage() {
         return;
       }
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const profile = await getCurrentUserWithRole(supabase, { forceFresh: true });
 
-      if (isMounted && session) {
-        router.replace(nextValue || "/requests");
+      if (isMounted && profile.user) {
+        router.replace(nextValue || (profile.accessGroup ? accessGroupHome(profile.accessGroup) : profile.isAdmin ? "/console" : "/requests"));
       }
     }
 
@@ -67,7 +67,7 @@ export default function LoginPage() {
     }
 
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: loginEmailForIdentifier(identifier),
       password,
     });
 
@@ -78,8 +78,16 @@ export default function LoginPage() {
     }
 
     clearCurrentUserWithRoleCache();
-    const { isFrontCounter } = await getCurrentUserWithRole(supabase, { forceFresh: true });
-    router.push(isFrontCounter ? "/terminal" : nextPath);
+    const { isFrontCounter, isAccountDisabled, accessGroup, isAdmin } = await getCurrentUserWithRole(supabase, { forceFresh: true });
+    if (isAccountDisabled) {
+      await supabase.auth.signOut();
+      clearCurrentUserWithRoleCache();
+      setErrorMessage("This account has been disabled. Contact an administrator.");
+      setIsSubmitting(false);
+      return;
+    }
+    const defaultPath = accessGroup ? accessGroupHome(accessGroup) : isAdmin ? "/console" : "/requests";
+    router.push(isFrontCounter ? "/terminal" : nextPath === "/requests" ? defaultPath : nextPath);
     router.refresh();
   }
 
@@ -116,13 +124,16 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="mx-auto w-full space-y-4 sm:space-y-5">
             <label className="block text-sm font-medium text-white/82">
-              Email
+              Username or Email
               <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                type="text"
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
                 required
-                placeholder="name@company.local"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="e.g. craigw.user"
                 className="mt-2 w-full rounded-[10px] border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/24 focus:border-white/[0.2] focus:shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_20px_rgba(255,255,255,0.04)]"
               />
             </label>

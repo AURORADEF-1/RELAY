@@ -22,6 +22,7 @@ import {
 } from "@/components/ticket-chat-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { MachineReferenceIndicator } from "@/components/machine-reference-indicator";
+import { formatEnteredTitle } from "@/lib/text-format";
 import { AdminCollectionConfirmation } from "@/components/admin-collection-confirmation";
 import { PartLabelValidationPanel } from "@/components/part-label-validation-panel";
 import { RequesterCollectionCode } from "@/components/requester-collection-code";
@@ -1944,7 +1945,7 @@ export default function TicketDetailPage() {
         type: "success",
         message:
           remaining > 0
-            ? `${part.part_number}: ${remaining} still outstanding. Ticket remains ORDERED.`
+            ? `Job marked Partially Received. ${part.part_number}: ${remaining} still outstanding.`
             : `${part.part_number} is fully received.`,
       });
       triggerActionFeedback();
@@ -2357,16 +2358,21 @@ export default function TicketDetailPage() {
                         : "hidden"
                     }
                   >
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="ticket-overview-heading">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">
-                          {isAdmin ? "Ticket ID" : "Request status"}
+                        <p className="ticket-overview-eyebrow">
+                          {isAdmin ? "Request overview" : "Request status"}
                         </p>
-                        <p className={`mt-2 font-semibold text-slate-950 ${isAdmin ? "break-all text-2xl" : "text-xl"}`}>
+                        <p className="ticket-overview-title">
                           {isAdmin
-                            ? ticket.id
-                            : ticket.request_summary?.trim() || ticket.request_details?.trim() || "Parts request"}
+                            ? `Job ${ticket.job_number?.trim() || "not assigned"}`
+                            : formatEnteredTitle(ticket.request_summary?.trim() || ticket.request_details?.trim() || "Parts request")}
                         </p>
+                        {isAdmin ? (
+                          <p className="ticket-overview-reference">
+                            Ticket <span>{ticket.id}</span>
+                          </p>
+                        ) : null}
                       </div>
                       <StatusBadge status={ticket.status ?? "PENDING"} />
                     </div>
@@ -2772,7 +2778,7 @@ export default function TicketDetailPage() {
                       <>
                         <div className={activeWorkspaceTab === "overview" ? "" : "hidden"}>
                           {isAdmin ? (
-                          <dl className="mt-6 grid gap-5 sm:grid-cols-2">
+                          <dl className="ticket-overview-grid">
                           {!ticket.is_retail_sale ? (
                             <>
                               <DetailItem label="Requester">
@@ -2869,7 +2875,7 @@ export default function TicketDetailPage() {
                           </div>
                         ) : null}
 
-                        {isAdmin ? <div className="mt-6 space-y-4">
+                        {isAdmin ? <div className="ticket-overview-details">
                           <DetailBlock
                             label="Request Details"
                             value={ticket.request_details ?? ticket.request_summary}
@@ -3105,6 +3111,16 @@ export default function TicketDetailPage() {
                               {ticketParts.length} linked
                             </div>
                           </div>
+
+                          {ticketParts.some((part) => part.received_quantity > 0)
+                            && ticketParts.some((part) => getTicketPartOutstandingQuantity(part) > 0) ? (
+                            <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                              <p className="font-semibold">Partially Received</p>
+                              <p className="mt-1 leading-6">
+                                Some items have arrived, but this job still has outstanding parts. Receive each delivery below as it arrives.
+                              </p>
+                            </div>
+                          ) : null}
 
                           {ticketParts.length === 0 ? (
                             <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm leading-6 text-slate-500">

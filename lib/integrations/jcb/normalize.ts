@@ -68,6 +68,19 @@ export function linkMachines(machines: JcbMachine[], registry: RegistryMachine[]
 }
 export function projectMachine(machine: LinkedJcbMachine, admin: boolean): LinkedJcbMachine {
   if (admin) return machine;
-  const { pin, equipmentId, model, position, relay, match, source, roamHire, roamMake } = machine;
-  return { pin, equipmentId, model, position, relay, match, ...(source ? { source } : {}), ...(roamHire ? { roamHire } : {}), ...(roamMake ? { roamMake } : {}) };
+  const {
+    pin,equipmentId,model,position,relay,match,source,roamHire,roamMake,
+    lastReportedAt,hours,idleHours,fuel,adblue,engine,fuelUsed,fuelUsed24h,
+    batteryVoltage,travel,ignition,odometer,transit,hoursProvider,hoursReview,
+  } = machine;
+  // Live machine readings are read-only fleet information. Administrative
+  // metadata and raw provider payloads remain outside this projection.
+  return {
+    pin,equipmentId,model,position,relay,match,lastReportedAt,hours,idleHours,
+    fuel,adblue,engine,fuelUsed,fuelUsed24h,batteryVoltage,travel,ignition,
+    odometer,transit,hoursProvider,hoursReview,
+    ...(source ? { source } : {}),
+    ...(roamHire ? { roamHire } : {}),
+    ...(roamMake ? { roamMake } : {}),
+  };
 }

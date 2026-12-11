@@ -31,6 +31,7 @@ import { uploadTicketAttachments } from "@/lib/relay-ticketing";
 import { getSupabaseClient } from "@/lib/supabase";
 import { LiveLinkRequestContext } from "@/components/jcb/request-context";
 import { restoreLiveLinkRequestDraft } from "@/lib/integrations/jcb/request-draft";
+import { formatEnteredTitle } from "@/lib/text-format";
 
 const departmentOptions = ["Onsite", "Yard"] as const;
 
@@ -114,6 +115,7 @@ export default function SubmitPage() {
     type: "success" | "error" | "info";
     message: string;
   } | null>(null);
+  const [draftUserId, setDraftUserId] = useState("");
   const hasHydratedOfflineDraftRef = useRef(false);
   const isSyncingOfflineQueueRef = useRef(false);
 
@@ -135,19 +137,36 @@ export default function SubmitPage() {
   useEffect(() => {
     let isMounted = true;
 
-    void loadRequesterOfflineDraft().then((draft) => {
+    void (async () => {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        hasHydratedOfflineDraftRef.current = true;
+        return;
+      }
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || !isMounted) {
+        hasHydratedOfflineDraftRef.current = true;
+        return;
+      }
+      const [draft, profile] = await Promise.all([
+        loadRequesterOfflineDraft(user.id),
+        fetchCurrentProfileSettings(supabase, user.id).catch(() => null),
+      ]);
       if (!isMounted) return;
+      setDraftUserId(user.id);
       if (draft) {
         const restored = restoreLiveLinkRequestDraft(draft, window.location.search);
-        setValues(restored.values);
+        setValues({ ...restored.values, requesterName: profile?.full_name ?? "" });
         setIsRetailSale(restored.isRetailSale);
         setLocationDraft(restored.locationDraft);
         if (restored !== draft) {
           setOfflineStatusMessage({ type: "info", message: "Your saved draft has been restored with the selected machine. Check the saved job number and parts details before submitting." });
         }
+      } else {
+        setValues(current => ({ ...current, requesterName: profile?.full_name ?? "" }));
       }
       hasHydratedOfflineDraftRef.current = true;
-    });
+    })();
 
     return () => {
       isMounted = false;
@@ -158,7 +177,8 @@ export default function SubmitPage() {
     if (!hasHydratedOfflineDraftRef.current) return;
 
     const timeout = window.setTimeout(() => {
-      void saveRequesterOfflineDraft({
+      if (!draftUserId) return;
+      void saveRequesterOfflineDraft(draftUserId, {
         values,
         isRetailSale,
         locationDraft,
@@ -167,11 +187,13 @@ export default function SubmitPage() {
     }, 300);
 
     return () => window.clearTimeout(timeout);
-  }, [isRetailSale, locationDraft, values]);
+  }, [draftUserId, isRetailSale, locationDraft, values]);
 
   useEffect(() => {
+    if (!draftUserId) return;
+
     let isMounted = true;
-    void countRequesterOfflineSubmissions()
+    void countRequesterOfflineSubmissions(draftUserId)
       .then((count) => {
         if (isMounted) setOfflineQueueCount(count);
       })
@@ -182,14 +204,18 @@ export default function SubmitPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [draftUserId]);
 
   const syncOfflineQueue = useCallback(async () => {
     if (isSyncingOfflineQueueRef.current) return;
 
     const supabase = getSupabaseClient();
     if (!supabase || !navigator.onLine) {
-      setOfflineQueueCount(await countRequesterOfflineSubmissions().catch(() => 0));
+      setOfflineQueueCount(
+        draftUserId
+          ? await countRequesterOfflineSubmissions(draftUserId).catch(() => 0)
+          : 0,
+      );
       return;
     }
 
@@ -318,7 +344,7 @@ export default function SubmitPage() {
         }
       }
 
-      const pendingCount = await countRequesterOfflineSubmissions().catch(() => 0);
+      const pendingCount = await countRequesterOfflineSubmissions(user.id).catch(() => 0);
       setOfflineQueueCount(pendingCount);
       if (syncedCount > 0) {
         setOfflineStatusMessage({
@@ -332,7 +358,7 @@ export default function SubmitPage() {
       setIsSyncingOfflineRequests(false);
       isSyncingOfflineQueueRef.current = false;
     }
-  }, []);
+  }, [draftUserId]);
 
   useEffect(() => {
     if (isOnline) void syncOfflineQueue();
@@ -349,50 +375,6 @@ export default function SubmitPage() {
 
     return () => window.clearTimeout(timeout);
   }, [successMessage]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadRequesterName() {
-      const supabase = getSupabaseClient();
-
-      if (!supabase) {
-        return;
-      }
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user || !isMounted) {
-        return;
-      }
-
-      try {
-        const profile = await fetchCurrentProfileSettings(supabase, user.id);
-        if (!isMounted) {
-          return;
-        }
-
-        setValues((current) =>
-          current.requesterName.trim()
-            ? current
-            : {
-                ...current,
-                requesterName: profile.full_name ?? "",
-              },
-        );
-      } catch (error) {
-        console.error("Failed to prefill requester name", error);
-      }
-    }
-
-    void loadRequesterName();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     const nextMachineReference =
@@ -698,8 +680,10 @@ export default function SubmitPage() {
           queuedPhotos,
         }),
       );
-      await clearRequesterOfflineDraft();
-      setOfflineQueueCount(await countRequesterOfflineSubmissions().catch(() => 1));
+      await clearRequesterOfflineDraft(authenticatedUserId);
+      setOfflineQueueCount(
+        await countRequesterOfflineSubmissions(authenticatedUserId).catch(() => 1),
+      );
       setOfflineStatusMessage({ type: "info", message: reasonMessage });
       setSuccessMessage(
         `Saved locally. AssetCare+ will upload ${values.jobNumber || "this request"} when the connection returns.`,
@@ -839,8 +823,8 @@ export default function SubmitPage() {
       setErrors({});
       setQueuedPhotos([]);
       setLocationDraft(null);
-      await clearRequesterOfflineDraft();
-      setOfflineQueueCount(await countRequesterOfflineSubmissions().catch(() => 0));
+      await clearRequesterOfflineDraft(user.id);
+      setOfflineQueueCount(await countRequesterOfflineSubmissions(user.id).catch(() => 0));
     } catch (submitError) {
       if (isLikelyRequesterOfflineError(submitError, navigator.onLine)) {
         try {
@@ -1573,7 +1557,7 @@ function buildTicketInsertPayload(
     machine_verified_by: isRetailSale ? null : machineSnapshot?.machine_verified_by ?? null,
     job_number: isRetailSale ? null : jobNumber,
     request_details: requestDetails,
-    request_summary: requestDetails,
+    request_summary: formatEnteredTitle(requestDetails),
     status: "PENDING",
     is_retail_sale: isRetailSale,
     ...retailFields,

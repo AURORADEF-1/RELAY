@@ -9,7 +9,7 @@ import {historyRange,historyReport,historyCsv} from '@/lib/staff/history';
 import {historyPdf} from '@/lib/staff/history-pdf';
 export const maxDuration=60;
 export async function GET(request:NextRequest){try{
- await authorizeAssets(request,true);
+ await authorizeAssets(request,true,['admin','workshop','office','transport']);
  const q=request.nextUrl.searchParams,id=q.get('id'),format=q.get('format');
  if(!id||!['pdf','csv'].includes(format??''))throw new JcbError('Choose a driver and PDF or CSV.',400);
  const now=Date.now();let range;try{range=historyRange(q.get('from')??'',q.get('to')??'',now);}catch(e){throw new JcbError((e as Error).message,400);}

@@ -15,7 +15,6 @@ import {
 } from "@/components/console/console-icon";
 import { RelayAiPanel } from "@/components/console/relay-ai-panel";
 import type { SmartSearchResult } from "@/lib/admin-smart-search";
-import { isLocalRolePreviewEnabled } from "@/lib/demo-mode";
 import { getCurrentUserWithRole } from "@/lib/profile-access";
 import { getSupabaseAccessToken, getSupabaseClient } from "@/lib/supabase";
 import { accessGroupLabels, canAccessPath, type AccessGroupId } from "@/lib/access-groups";
@@ -131,7 +130,7 @@ const navigation: NavigationItem[] = [
   },
   { href: "/filters", label: "Filter Lookup", icon: "filter", category: "requests" },
   { href: "/settings", label: "Settings", icon: "settings", category: "administration" },
-  { href: "/staff", label: "Staff", icon: "fleet", category: "administration", adminOnly: true },
+  { href: "/staff", label: "Staff", icon: "fleet", category: "fleet", adminOnly: true, groups: ["admin", "workshop", "office", "transport"] },
   { href: "/assets", label: "Dashboard", icon: "fleet", category: "fleet", assetOnly: true },
   { href: "/fleet", label: "Fleet Map", icon: "fleet", category: "fleet", fleetMemberOnly: true },
   { href: "/fleet/register", label: "Fleet Workspace", icon: "fleet", category: "fleet", adminOnly: true, groups: ["admin", "transport", "workshop", "office", "assetcare"] },
@@ -226,7 +225,7 @@ export function ConsoleShell({
   >([]);
   const [isCommandSearchFocused, setIsCommandSearchFocused] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const canPreviewRole = isLocalRolePreviewEnabled || authenticatedIsAdmin;
+  const canPreviewRole = assignedAccessGroup === "admin";
   const hasAssignedAccessGroup = assignedAccessGroup !== null;
   const effectiveAccessGroup: AccessGroupId = canPreviewRole
     ? demoAccessView === "front-counter"
@@ -257,6 +256,12 @@ export function ConsoleShell({
         setSignedInUserName(displayName || user?.email?.trim() || "Signed in");
         setIsFrontCounter(accessIsFrontCounter);
         setAssignedAccessGroup(accessGroup);
+
+        if (accessGroup !== "admin") {
+          window.localStorage.removeItem("relay-demo-access-view");
+          window.dispatchEvent(new Event("relay-demo-access-view-change"));
+          setDemoAccessView("admin");
+        }
 
         if (!user) {
           setHasWorkflowAccess(false);
@@ -448,11 +453,11 @@ export function ConsoleShell({
   const visibleNavigation = navigation.filter(
     (item) => {
       if (isAssetCarePreview) {
-        return item.href === "/fleet";
+        return item.href === "/fleet" || item.href === "/settings";
       }
 
       if (effectiveIsFrontCounter) {
-        return item.frontCounterOnly;
+        return item.frontCounterOnly || item.href === "/settings";
       }
 
       if (
@@ -496,7 +501,9 @@ export function ConsoleShell({
     .map((category) => ({
       ...category,
       label: isAssetCarePreview && category.id === "fleet" ? "Fleet" : category.label,
-      items: visibleNavigation.filter((item) => item.category === category.id),
+      items: visibleNavigation
+        .filter((item) => item.category === category.id)
+        .sort((left, right) => left.label.localeCompare(right.label, "en-GB", { sensitivity: "base" })),
     }))
     .filter((category) => category.items.length > 0);
 

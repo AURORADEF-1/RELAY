@@ -1,5 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { RELAY_MEDIA_BUCKET } from "@/lib/relay-ticketing";
+import {
+  isRelayColorScheme,
+  isRelayTheme,
+  type RelayColorScheme,
+  type RelayTheme,
+} from "@/lib/color-schemes";
 
 export type ProfileSettingsRecord = {
   id: string;
@@ -7,6 +13,8 @@ export type ProfileSettingsRecord = {
   role: string | null;
   avatar_path: string | null;
   avatar_url?: string | null;
+  relay_theme: RelayTheme;
+  relay_color_scheme: RelayColorScheme;
 };
 
 export async function fetchCurrentProfileSettings(
@@ -25,6 +33,8 @@ export async function fetchCurrentProfileSettings(
 
   const profile = (data ?? null) as Record<string, unknown> | null;
   const avatarPath = typeof profile?.avatar_path === "string" ? profile.avatar_path : null;
+  const { data: authData } = await supabase.auth.getUser();
+  const metadata = authData.user?.user_metadata;
 
   return {
     id: userId,
@@ -32,6 +42,10 @@ export async function fetchCurrentProfileSettings(
     role: typeof profile?.role === "string" ? profile.role : null,
     avatar_path: avatarPath,
     avatar_url: await createSignedProfileAvatarUrl(supabase, avatarPath),
+    relay_theme: isRelayTheme(metadata?.relay_theme) ? metadata.relay_theme : "dark",
+    relay_color_scheme: isRelayColorScheme(metadata?.relay_color_scheme)
+      ? metadata.relay_color_scheme
+      : "ocean",
   } satisfies ProfileSettingsRecord;
 }
 
@@ -41,6 +55,8 @@ export async function updateProfileSettings(
     userId: string;
     fullName: string;
     avatarPath?: string | null;
+    theme?: RelayTheme;
+    colorScheme?: RelayColorScheme;
   },
 ) {
   const profileValues = {
@@ -67,6 +83,21 @@ export async function updateProfileSettings(
     if (insertError) {
       throw new Error(insertError.message);
     }
+  }
+
+  if (payload.theme !== undefined || payload.colorScheme !== undefined) {
+    const { data: authData } = await supabase.auth.getUser();
+    const existingMetadata = authData.user?.user_metadata ?? {};
+    const { error: authError } = await supabase.auth.updateUser({
+      data: {
+        ...existingMetadata,
+        ...(payload.theme !== undefined ? { relay_theme: payload.theme } : {}),
+        ...(payload.colorScheme !== undefined
+          ? { relay_color_scheme: payload.colorScheme }
+          : {}),
+      },
+    });
+    if (authError) throw new Error(authError.message);
   }
 }
 

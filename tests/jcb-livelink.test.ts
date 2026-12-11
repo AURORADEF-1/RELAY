@@ -32,9 +32,10 @@ describe("LiveLink values, matching and role projection", () => {
     expect(linkMachines([machine, { ...machine, pin: "PIN-TWO" }], registry, [])[0].relay).toBeNull();
     expect(linkMachines([machine], registry, [{ pin: machine.pin, machine_id: "machine-one" }])[0].match).toBe("confirmed");
   });
-  it("does not send health readings to fitter clients", () => {
-    const linked = linkMachines([machine], registry, [])[0]; const projected = projectMachine(linked, false);
-    expect(projected.position).toEqual(machine.position); expect(projected).not.toHaveProperty("fuel"); expect(projected).not.toHaveProperty("engine");
+  it("sends read-only health readings to authorised fleet-map clients", () => {
+    const linked = linkMachines([machine], registry, [])[0]; const projected = projectMachine({...linked,travel:{speedMph:24,heading:85,at:'2026-11-23T12:00:00Z',road:'Private road'}}, false);
+    expect(projected.position).toEqual(machine.position); expect(projected.fuel).toEqual(machine.fuel); expect(projected.engine).toEqual(machine.engine);
+    expect(projected.travel).toEqual({speedMph:24,heading:85,at:'2026-11-23T12:00:00Z',road:'Private road'});
     expect(projectMachine(linked, true)).toHaveProperty("fuel");
   });
   it("requires a verified link for parts request prefill and encodes parameters", () => {

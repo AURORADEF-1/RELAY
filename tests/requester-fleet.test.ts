@@ -33,7 +33,7 @@ it('removes People, conflicting People aliases and unclassified Asset Care recor
  const rows=[{...machine('person'),relay},{...machine('manufacturer','jcb'),relay},machine('vehicle'),machine('unclassified')];
  const safe=requesterMachines(rows,[group('person','People'),group('12345','Plant'),group('vehicle','Vehicles')]);
  expect(safe.map(m=>m.pin)).toEqual(['vehicle']);
- expect(safe[0]).not.toHaveProperty('hours');
+ expect(safe[0].hours).toEqual({value:123,at:null});
  expect(safe[0].position).toEqual(rows[2].position);
 });
 it('allows only the explicitly authorised People group for office viewers',()=>{

@@ -38,6 +38,10 @@ vi.mock("react", async (importOriginal) => {
 vi.mock("@/components/auth-guard", () => ({ AuthGuard: "auth-guard" }));
 vi.mock("@/lib/profile-access", () => ({ getCurrentUserWithRole: async () => ({ isFrontCounter: harness.frontCounter }) }));
 vi.mock("@/lib/admin-operators", () => ({
+  adminOperatorReportingKey: (value: string | null | undefined) => {
+    const normalized = value?.trim().toLowerCase() ?? "";
+    return normalized === "samantha" || normalized === "samanthac.admin" ? "sami cain" : normalized;
+  },
   getDefaultAdminOperatorOptions: () => ["Tom"],
   fetchAdminOperatorRecords: async () => [{ name: "Tom" }],
 }));

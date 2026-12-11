@@ -6,7 +6,7 @@ vi.mock('@/data/fleet-cost-centres.json',()=>({default:{protected:'Non Shared',i
 vi.mock('@/data/fleet-cost-centre-overrides.json',()=>({default:{override:'Plant'}}));
 import {fleetGroups} from '@/lib/fleet-map/group-store';
 
-it('uses the same imported and override mappings ahead of database labels for every fleet viewer',async()=>{
+it('keeps approved bundled classifications ahead of legacy database labels',async()=>{
  rows.mockResolvedValue([
   {lookup_hash:'protected',cost_centre:'Managers',category:'People'},
   {lookup_hash:'database',cost_centre:'Transport',category:'Vehicles'},

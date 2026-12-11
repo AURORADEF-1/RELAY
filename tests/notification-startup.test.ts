@@ -18,4 +18,12 @@ describe("notification service startup", () => {
     expect(source).toContain("station.user_id !== session.user.id");
     expect(source).toContain("void startStationAfterCurrentAttempt()");
   });
+
+  it("sends pending-job alerts to admins and the Parts access group", async () => {
+    const source = await readFile("components/notification-provider.tsx", "utf8");
+
+    expect(source).toContain('return adminUser || accessGroup === "parts"');
+    expect(source).toContain("if (receivesPendingTicketAlerts)");
+    expect(source).toContain('filter: "status=eq.PENDING"');
+  });
 });

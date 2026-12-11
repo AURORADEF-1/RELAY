@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/layout/page-header";
 
 const controlSections = [
   { href: "#overview", label: "Operations overview" },
-  { href: "#access-groups", label: "Access groups" },
+  { href: "#access-groups", label: "Access Group Guide" },
   { href: "#broadcasts", label: "User announcements" },
   { href: "/front-counter", label: "Front Counter" },
   { href: "#operators", label: "Operator names" },
