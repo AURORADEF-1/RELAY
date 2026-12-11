@@ -14,7 +14,7 @@ import {useFleetStatuses,FleetStatus} from "@/components/assets/fleet-status";
 import Link from "next/link";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {getSupabaseAccessToken} from "@/lib/supabase";
-import {machineKey,machineBrand,machineProvider,machineLastReportedAt,partsRequestUrl,positionAge,titleCaseAssetLabel,titleCaseAssetText,type LinkedJcbMachine,type JcbFault,type RegistryMachine} from "@/lib/integrations/jcb/types";
+import {machineKey,machineBrand,machineProvider,machineLastReportedAt,mergeMachineReadings,partsRequestUrl,positionAge,titleCaseAssetLabel,titleCaseAssetText,type LinkedJcbMachine,type JcbFault,type RegistryMachine} from "@/lib/integrations/jcb/types";
 import {lastKnownSide} from '@/lib/plant-wallboard/positions';
 import {FaultCards} from "@/components/jcb/fault-cards";
 import {InspHireJobsPanel} from '@/components/insphire/jobs-panel';
@@ -177,7 +177,7 @@ export function TrackingWorkspace({combined=false,request=api,provider="trackuni
  useEffect(()=>{if(!fullScreen&&selected&&window.innerWidth<=1000)panel.current?.scrollIntoView({behavior:'smooth',block:'start'});},[selected,fullScreen]);
  useEffect(()=>{if(!machine||(combined&&!fleet?.admin))return;const c=new AbortController();setDetailError('');void request<Details>(machine.source??'jcb',`machine?${new URLSearchParams({pin:machine.pin})}`,c.signal).then(data=>{if(!c.signal.aborted)setDetails({key:machineKey(machine),data});}).catch(e=>{if(!c.signal.aborted)setDetailError(e.message);});return()=>c.abort();},[machine,version,request,combined,fleet?.admin]);
  const current=combined&&!fleet?.admin?null:details?.key===selected?details.data:null;
- const display=current?.machine??machine;
+ const display=current?.machine&&machine?mergeMachineReadings(machine,current.machine):machine;
  const panelIdentity=display?machinePanelIdentity(display):null;
  const href=display?partsRequestUrl(display):null;
  const fitterView=fleet?.accessGroup==='fitter'||previewAccessGroup==='fitter';

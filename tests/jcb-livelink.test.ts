@@ -1,7 +1,7 @@
 vi.mock('@/lib/integrations/request-guard',()=>({cachedProvider:async(_provider:string,_key:string,load:()=>Promise<unknown>)=>({data:await load(),checkedAt:new Date().toISOString()}),guardedFetch:async(_provider:string,load:()=>Promise<Response>)=>load()}));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { equipmentSchema, linkMachines, normalizeEquipment, projectMachine } from "@/lib/integrations/jcb/normalize";
-import { partsRequestUrl, positionAge } from "@/lib/integrations/jcb/types";
+import { mergeMachineReadings, partsRequestUrl, positionAge } from "@/lib/integrations/jcb/types";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 const raw = { EquipmentHeader: { Pin: "PIN-ONE", EquipmentId: "24001", Model: "3CX" },
@@ -43,6 +43,14 @@ describe("LiveLink values, matching and role projection", () => {
     expect(partsRequestUrl({ ...linked, relay: null })).toBeNull();
     const url = new URL(partsRequestUrl(linked, "A&B")!, "https://relay.example");
     expect(url.searchParams.get("machineReference")).toBe("24001"); expect(url.searchParams.get("livelinkFault")).toBe("A&B");
+  });
+  it("keeps selected machine identity when refreshed details carry a different link", () => {
+    const selected=linkMachines([machine],registry,[])[0];
+    const wrong={...selected,source:"takeuchi" as const,pin:"WRONG",equipmentId:"26300",relay:{...registry[0],id:"wrong",machine_number:"26300"},hours:{value:99,at:"2026-09-24T09:00:00Z"}};
+    const merged=mergeMachineReadings(selected,wrong);
+    expect(merged).toMatchObject({source:selected.source,pin:selected.pin,equipmentId:selected.equipmentId,relay:selected.relay,hours:wrong.hours});
+    expect(partsRequestUrl(merged)).toContain("machineReference=24001");
+    expect(partsRequestUrl(merged)).not.toContain("26300");
   });
   it("labels stale, unknown and future readings explicitly", () => {
     expect(positionAge("2026-09-20T08:00:00Z", Date.parse("2026-09-24T08:00:00Z"))).toBe("Position out of date");

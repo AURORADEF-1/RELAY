@@ -55,6 +55,12 @@ export function partsRequestUrl(machine: LinkedJcbMachine, faultCode?: string) {
 }
 
 export const machineKey = (machine: LinkedJcbMachine) => `${machine.source ?? "jcb"}:${machine.pin}`;
+export function mergeMachineReadings(identity:LinkedJcbMachine,details:LinkedJcbMachine):LinkedJcbMachine{
+  // Detail endpoints refresh readings independently from the combined fleet.
+  // Never allow that second response to replace the machine identity/actions
+  // the user actually selected on the map.
+  return {...details,source:identity.source,pin:identity.pin,equipmentId:identity.equipmentId,model:identity.model,relay:identity.relay,match:identity.match,nameOverride:identity.nameOverride,roamHire:identity.roamHire,roamMake:identity.roamMake,assetGroup:identity.assetGroup,assetCategory:identity.assetCategory};
+}
 export function machineLastReportedAt(machine:LinkedJcbMachine){
   const times=[machine.lastReportedAt,machine.position?.at,machine.travel?.at,machine.batteryVoltage?.at,machine.hours?.at,machine.idleHours?.at,machine.fuel?.at,machine.adblue?.at,machine.engine?.at,machine.ignition?.at,machine.odometer?.at]
     .filter((at):at is string=>typeof at==='string'&&Number.isFinite(Date.parse(at)));
