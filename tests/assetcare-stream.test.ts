@@ -44,6 +44,31 @@ it('uses RELAY identity for a unique Asset Care match without changing provider 
  const incomplete=linkAssetCare(snapshot,[{...record,make:' ',model:null}]);expect(incomplete.model).toBe('Vehicle');expect(machineBrand(incomplete)).toBe('Asset Care+');
 });
 
+it('uses a confirmed renamed fleet identity instead of a stale tracker serial link',()=>{
+ const snapshot={...normalizeAssetCare({...row,asset:{id:'130012911',name:'26300 - Takeuchi'}},'MLP',now)!.machine,equipmentId:'22052 - Mecalac TA3SH',nameOverride:'22052 - Mecalac TA3SH'};
+ const registry=[
+  {id:'relay-22052',machine_number:'22052',make:'Mecalac',model:'TA3SH',serial_number:null},
+  {id:'relay-26300',machine_number:'26300',make:'Takeuchi',model:'TB216',serial_number:'130012911'},
+ ];
+ const linked=linkAssetCare(snapshot,registry);
+ expect(linked.relay?.id).toBe('relay-22052');
+ expect(linked.relay?.machine_number).toBe('22052');
+});
+
+it('does not fall back to a stale tracker serial when a renamed fleet identity is unknown',()=>{
+ const snapshot={...normalizeAssetCare({...row,asset:{id:'130012911',name:'26300 - Takeuchi'}},'MLP',now)!.machine,equipmentId:'22052 - Mecalac TA3SH',nameOverride:'22052 - Mecalac TA3SH'};
+ const linked=linkAssetCare(snapshot,[{id:'relay-26300',machine_number:'26300',make:'Takeuchi',model:'TB216',serial_number:'130012911'}]);
+ expect(linked.relay).toBeNull();
+ expect(linked.match).toBe('unmatched');
+});
+
+it('does not replace a provider-supplied fleet number with another serial-linked machine',()=>{
+ const snapshot={...normalizeAssetCare({...row,asset:{id:'130012911',name:'22052'}},'MLP',now)!.machine,equipmentId:'22052'};
+ const linked=linkAssetCare(snapshot,[{id:'relay-26300',machine_number:'26300',make:'Takeuchi',model:'TB216',serial_number:'130012911'}]);
+ expect(linked.relay).toBeNull();
+ expect(linked.match).toBe('unmatched');
+});
+
 it('paces backlog batches, caps requests and records durable progress',async()=>{
  const poll=vi.fn(async(_key:string,id?:string)=>id?null:{id:'r',items:[{...row,received:at}]}),sleep=vi.fn(),ack=vi.fn();
  const result=await collectCycle({key:'test',ownerId:'MLP',now:()=>now,maxBatches:999,poll,sleep,save:vi.fn(),acknowledged:ack});

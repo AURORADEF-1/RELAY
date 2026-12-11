@@ -53,8 +53,12 @@ export function normalizeAssetCare(record:unknown,ownerId:string,now=Date.now())
 }
 export function linkAssetCare(machine:LinkedJcbMachine,registry:RegistryMachine[]):LinkedJcbMachine{
  // Accept an explicit numeric fleet prefix only, never a partial/driver-name match.
- const name=machine.equipmentId.trim(),fleetNumber=/^(\d{4,6})\s+[-–—]\s+\S/.exec(name)?.[1];
- const candidates=registry.filter(r=>r.machine_number.trim().toUpperCase()===name.toUpperCase()||!!fleetNumber&&r.machine_number.trim()===fleetNumber||!!r.serial_number&&r.serial_number===machine.pin);
+ // A saved name override is an operator-confirmed identity. Never let an old
+ // tracker/serial association silently win when that visible identity changes.
+ const name=machine.equipmentId.trim(),fleetNumber=/^(\d{4,6})\s+[-–—]\s+\S/.exec(name)?.[1],hasFleetIdentity=/^\d{4,6}(?:\s+[-–—]\s+\S|$)/.test(name);
+ const named=registry.filter(r=>r.machine_number.trim().toUpperCase()===name.toUpperCase()||!!fleetNumber&&r.machine_number.trim()===fleetNumber);
+ const serial=hasFleetIdentity||machine.nameOverride?.trim()?[]:registry.filter(r=>!!r.serial_number&&r.serial_number===machine.pin);
+ const candidates=named.length?named:serial;
  const relay=candidates.length===1?candidates[0]:null;
  // The register owns machine identity; provider type labels such as Vehicle
  // are not the machine model. Keep the original provider snapshot untouched.
